@@ -84,11 +84,11 @@ This repository intentionally separates **real-data evaluation** from **multi-ra
 > [!NOTE]
 > The training scripts (`run_kaggle_benchmark.py` and `model_pipeline.py`) compute Tier 1 latency by dividing batch prediction time over the full test set by `N` (`56,962` or `10,000` rows), which yields sub-microsecond amortized numbers (`0.0003 – 0.001 ms/row`). True single-row inference includes Python/DataFrame/C-API call overhead and is reported separately below alongside the static `45.2 ms` queue estimate saved in `data/model_metadata.json`.
 
-| Component | Target SLA | Batch-Amortized (`time / N`) | True Single-Row (`N = 1`) | Notes |
+| Component | Target SLA | True Single-Row (`N = 1`) | Notes |
 |---|:---:|:---:|:---:|---|
-| **Tier 1 (Kaggle LightGBM)** | `< 20 ms` | `0.0003 – 0.00056 ms` | **`2.835 ms`** (`predict_proba` DataFrame)<br>**`0.091 ms`** (`Booster.predict` NumPy) | 50 trees, max depth 3, features: `Amount`, `amount_log`, `hour`. |
-| **Tier 1 (BFSI LightGBM)** | `< 20 ms` | `0.00095 – 0.002 ms` | **`0.077 ms`** (`Booster.predict` NumPy) | 60 trees, max depth 4, 9 fast BFSI tabular features. |
-| **Tier 2 (BFSI XGBoost + SHAP)** | `< 500 ms` | — | **`6.137 ms`** (`2.577 ms` XGB + `3.560 ms` SHAP) | `45.2 ms` in `model_metadata.json` is a placeholder async queue budget. |
+| **Tier 1 (Kaggle LightGBM)** | `< 20 ms`  | **`2.835 ms`** (`predict_proba` DataFrame)<br>**`0.091 ms`** (`Booster.predict` NumPy) | 50 trees, max depth 3, features: `Amount`, `amount_log`, `hour`. |
+| **Tier 1 (BFSI LightGBM)** | `< 20 ms` | **`0.077 ms`** (`Booster.predict` NumPy) | 60 trees, max depth 4, 9 fast BFSI tabular features. |
+| **Tier 2 (BFSI XGBoost + SHAP)** | **`6.137 ms`** (`2.577 ms` XGB + `3.560 ms` SHAP) | `45.2 ms` in `model_metadata.json` is a placeholder async queue budget. |
 
 ### Current Prototype Behavior & Production Gateway Semantics
 - **Prototype Execution**: [`backend/app.py`](./backend/app.py) serves pre-scored held-out test records from `data/test_predictions.csv` and pre-computed SHAP values from `data/test_shap_values.npy`. The `/api/score_live` endpoint runs **real inference** on the serialized Tier-1 LightGBM (`data/tier1_lightgbm.txt`) + Tier-2 XGBoost (`data/tier2_xgboost.bin`) models with **Tier-1 gating** (only gray-band `0.20–0.85` rows invoke Tier 2) and applies the fitted **Tier-2 calibrator** (`data/tier2_calibrator_platt.pkl`).
