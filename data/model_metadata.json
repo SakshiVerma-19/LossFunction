@@ -29,11 +29,17 @@
     ],
     "mcc_encoding": {
         "5732": 0.010508323335332933,
-        "5734": 0.008403702038369303,
-        "5812": 0.011475019766752323,
-        "7995": 0.011309952582728006
+        "5734": 0.008303781974420462,
+        "5812": 0.011277352243526387,
+        "7995": 0.011612616020984665
     },
     "global_prior": 0.010425,
+    "persona_mcc": {
+        "digital_saas": "5734",
+        "electronics": "5732",
+        "quick_commerce": "5812",
+        "gaming_assets": "7995"
+    },
     "personas_config": {
         "digital_saas": {
             "name": "Digital SaaS & Subscriptions",
@@ -76,8 +82,19 @@
             "C_review": 50
         }
     },
+    "tier1_gating": {
+        "low": 0.2,
+        "high": 0.85,
+        "triage_pass": "Fast-Path Pass",
+        "triage_gray": "Deep Queue (Gray Area)",
+        "triage_flag": "Fast-Path Flag"
+    },
+    "calibration": {
+        "method": "platt",
+        "artifact": "tier2_calibrator_platt.pkl"
+    },
     "latency_benchmarks": {
-        "tier1_single_tx_ms": 0.002,
+        "tier1_single_tx_ms": 0.001,
         "tier2_queue_ms": 45.2
     }
 }

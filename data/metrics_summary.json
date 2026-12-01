@@ -1,79 +1,549 @@
 {
-    "roc_auc": 0.9998105793450881,
-    "pr_auc": 0.9811233604326681,
+    "roc_auc": 0.9996789252728799,
+    "pr_auc": 0.9749339268411036,
+    "note": "roc_auc/pr_auc are Tier-2 standalone on 100%-routed test rows; see end_to_end for gated pipeline.",
     "latency": {
         "tier1_avg_ms": 0.0,
         "tier2_queue_ms": 45.2
     },
+    "two_tier_gating": {
+        "tier1_low": 0.2,
+        "tier1_high": 0.85,
+        "n_test": 10000,
+        "n_tier1_pass": 9614,
+        "n_tier1_gray_routed_to_tier2": 309,
+        "n_tier1_flag": 77,
+        "tier2_routing_rate": 0.0309,
+        "n_fraud_test": 75,
+        "n_fraud_tier1_auto_cleared": 11,
+        "n_fraud_tier1_auto_flagged": 50,
+        "n_fraud_tier2_routed": 14,
+        "n_fraud_tier2_caught": 12,
+        "n_training_frauds_total": 417
+    },
+    "end_to_end": {
+        "recall_cost_optimal": 0.8266666666666667,
+        "recall_static_050": 0.8266666666666667,
+        "recall_ungated_tier2_100pct": 0.8933333333333333,
+        "tier2_only_recall_gray_over_all_fraud": 0.16,
+        "precision_cost_optimal": 0.6739130434782609,
+        "tp_cost_optimal": 62,
+        "fp_cost_optimal": 30,
+        "fn_cost_optimal": 13,
+        "note": "End-to-end recall counts frauds auto-cleared by Tier 1 in the denominator (not removed as in Tier-2-standalone metrics)."
+    },
+    "calibration": {
+        "method": "platt",
+        "calibrated_target": "tier2 probability",
+        "calibration_slice": {
+            "type": "chronological validation slice carved from END of training pool (NOT test)",
+            "fraction_of_training_pool": 0.2,
+            "n_rows": 8000,
+            "n_frauds": 52,
+            "time_range": [
+                125295.0,
+                145414.0
+            ]
+        },
+        "n_training_frauds_total": 417,
+        "n_model_fit_frauds": 365,
+        "n_deployed_model_frauds": 417,
+        "n_test_frauds": 75,
+        "calibrator_artifact_platt": "tier2_calibrator_platt.pkl",
+        "calibrator_artifact_isotonic": "tier2_calibrator_isotonic.pkl",
+        "brier_score": {
+            "raw": 0.0011752147693186998,
+            "platt": 0.0008020601156180363,
+            "isotonic": 0.0008571972721256316,
+            "deployed": 0.0008020601156180363,
+            "calibration_slice_raw": 0.001385819399729371,
+            "calibration_slice_calibrated": 0.0005601153214200115
+        },
+        "ece": {
+            "raw": 0.0028353914208244534,
+            "platt": 0.000737769042211358,
+            "isotonic": 0.000838531842082739,
+            "deployed": 0.000737769042211358,
+            "calibration_slice": 0.000716923215461836
+        },
+        "reliability_curve": {
+            "n_bins": 10,
+            "deployed": [
+                {
+                    "bin": "[0.0, 0.1)",
+                    "n": 9923,
+                    "pos": 4,
+                    "mean_p": 0.000143,
+                    "emp_rate": 0.000403,
+                    "abs_gap": 0.00026
+                },
+                {
+                    "bin": "[0.1, 0.2)",
+                    "n": 1,
+                    "pos": 0,
+                    "mean_p": 0.145402,
+                    "emp_rate": 0.0,
+                    "abs_gap": 0.145402
+                },
+                {
+                    "bin": "[0.2, 0.3)",
+                    "n": 1,
+                    "pos": 1,
+                    "mean_p": 0.23354,
+                    "emp_rate": 1.0,
+                    "abs_gap": 0.76646
+                },
+                {
+                    "bin": "[0.3, 0.4)",
+                    "n": 3,
+                    "pos": 2,
+                    "mean_p": 0.367285,
+                    "emp_rate": 0.666667,
+                    "abs_gap": 0.299381
+                },
+                {
+                    "bin": "[0.4, 0.5)",
+                    "n": 1,
+                    "pos": 0,
+                    "mean_p": 0.401031,
+                    "emp_rate": 0.0,
+                    "abs_gap": 0.401031
+                },
+                {
+                    "bin": "[0.5, 0.6)",
+                    "n": 2,
+                    "pos": 1,
+                    "mean_p": 0.571511,
+                    "emp_rate": 0.5,
+                    "abs_gap": 0.071511
+                },
+                {
+                    "bin": "[0.6, 0.7)",
+                    "n": 4,
+                    "pos": 3,
+                    "mean_p": 0.659429,
+                    "emp_rate": 0.75,
+                    "abs_gap": 0.090571
+                },
+                {
+                    "bin": "[0.7, 0.8)",
+                    "n": 6,
+                    "pos": 5,
+                    "mean_p": 0.743615,
+                    "emp_rate": 0.833333,
+                    "abs_gap": 0.089718
+                },
+                {
+                    "bin": "[0.8, 0.9)",
+                    "n": 5,
+                    "pos": 5,
+                    "mean_p": 0.855996,
+                    "emp_rate": 1.0,
+                    "abs_gap": 0.144004
+                },
+                {
+                    "bin": "[0.9, 1.0)",
+                    "n": 54,
+                    "pos": 54,
+                    "mean_p": 0.984705,
+                    "emp_rate": 1.0,
+                    "abs_gap": 0.015295
+                }
+            ],
+            "raw": [
+                {
+                    "bin": "[0.0, 0.1)",
+                    "n": 9860,
+                    "pos": 2,
+                    "mean_p": 0.001446,
+                    "emp_rate": 0.000203,
+                    "abs_gap": 0.001243
+                },
+                {
+                    "bin": "[0.1, 0.2)",
+                    "n": 38,
+                    "pos": 1,
+                    "mean_p": 0.133159,
+                    "emp_rate": 0.026316,
+                    "abs_gap": 0.106843
+                },
+                {
+                    "bin": "[0.2, 0.3)",
+                    "n": 10,
+                    "pos": 0,
+                    "mean_p": 0.237035,
+                    "emp_rate": 0.0,
+                    "abs_gap": 0.237035
+                },
+                {
+                    "bin": "[0.3, 0.4)",
+                    "n": 4,
+                    "pos": 1,
+                    "mean_p": 0.340481,
+                    "emp_rate": 0.25,
+                    "abs_gap": 0.090481
+                },
+                {
+                    "bin": "[0.4, 0.5)",
+                    "n": 10,
+                    "pos": 0,
+                    "mean_p": 0.443043,
+                    "emp_rate": 0.0,
+                    "abs_gap": 0.443043
+                },
+                {
+                    "bin": "[0.5, 0.6)",
+                    "n": 1,
+                    "pos": 0,
+                    "mean_p": 0.51833,
+                    "emp_rate": 0.0,
+                    "abs_gap": 0.51833
+                },
+                {
+                    "bin": "[0.6, 0.7)",
+                    "n": 1,
+                    "pos": 0,
+                    "mean_p": 0.684115,
+                    "emp_rate": 0.0,
+                    "abs_gap": 0.684115
+                },
+                {
+                    "bin": "[0.7, 0.8)",
+                    "n": 1,
+                    "pos": 1,
+                    "mean_p": 0.776289,
+                    "emp_rate": 1.0,
+                    "abs_gap": 0.223711
+                },
+                {
+                    "bin": "[0.8, 0.9)",
+                    "n": 4,
+                    "pos": 2,
+                    "mean_p": 0.856991,
+                    "emp_rate": 0.5,
+                    "abs_gap": 0.356991
+                },
+                {
+                    "bin": "[0.9, 1.0)",
+                    "n": 71,
+                    "pos": 68,
+                    "mean_p": 0.986177,
+                    "emp_rate": 0.957746,
+                    "abs_gap": 0.02843
+                }
+            ],
+            "platt": [
+                {
+                    "bin": "[0.0, 0.1)",
+                    "n": 9923,
+                    "pos": 4,
+                    "mean_p": 0.000143,
+                    "emp_rate": 0.000403,
+                    "abs_gap": 0.00026
+                },
+                {
+                    "bin": "[0.1, 0.2)",
+                    "n": 1,
+                    "pos": 0,
+                    "mean_p": 0.145402,
+                    "emp_rate": 0.0,
+                    "abs_gap": 0.145402
+                },
+                {
+                    "bin": "[0.2, 0.3)",
+                    "n": 1,
+                    "pos": 1,
+                    "mean_p": 0.23354,
+                    "emp_rate": 1.0,
+                    "abs_gap": 0.76646
+                },
+                {
+                    "bin": "[0.3, 0.4)",
+                    "n": 3,
+                    "pos": 2,
+                    "mean_p": 0.367285,
+                    "emp_rate": 0.666667,
+                    "abs_gap": 0.299381
+                },
+                {
+                    "bin": "[0.4, 0.5)",
+                    "n": 1,
+                    "pos": 0,
+                    "mean_p": 0.401031,
+                    "emp_rate": 0.0,
+                    "abs_gap": 0.401031
+                },
+                {
+                    "bin": "[0.5, 0.6)",
+                    "n": 2,
+                    "pos": 1,
+                    "mean_p": 0.571511,
+                    "emp_rate": 0.5,
+                    "abs_gap": 0.071511
+                },
+                {
+                    "bin": "[0.6, 0.7)",
+                    "n": 4,
+                    "pos": 3,
+                    "mean_p": 0.659429,
+                    "emp_rate": 0.75,
+                    "abs_gap": 0.090571
+                },
+                {
+                    "bin": "[0.7, 0.8)",
+                    "n": 6,
+                    "pos": 5,
+                    "mean_p": 0.743615,
+                    "emp_rate": 0.833333,
+                    "abs_gap": 0.089718
+                },
+                {
+                    "bin": "[0.8, 0.9)",
+                    "n": 5,
+                    "pos": 5,
+                    "mean_p": 0.855996,
+                    "emp_rate": 1.0,
+                    "abs_gap": 0.144004
+                },
+                {
+                    "bin": "[0.9, 1.0)",
+                    "n": 54,
+                    "pos": 54,
+                    "mean_p": 0.984705,
+                    "emp_rate": 1.0,
+                    "abs_gap": 0.015295
+                }
+            ],
+            "isotonic": [
+                {
+                    "bin": "[0.0, 0.1)",
+                    "n": 9924,
+                    "pos": 4,
+                    "mean_p": 9.3e-05,
+                    "emp_rate": 0.000403,
+                    "abs_gap": 0.00031
+                },
+                {
+                    "bin": "[0.4, 0.5)",
+                    "n": 15,
+                    "pos": 10,
+                    "mean_p": 0.429493,
+                    "emp_rate": 0.666667,
+                    "abs_gap": 0.237173
+                },
+                {
+                    "bin": "[0.6, 0.7)",
+                    "n": 2,
+                    "pos": 2,
+                    "mean_p": 0.648327,
+                    "emp_rate": 1.0,
+                    "abs_gap": 0.351673
+                },
+                {
+                    "bin": "[0.8, 0.9)",
+                    "n": 5,
+                    "pos": 5,
+                    "mean_p": 0.8,
+                    "emp_rate": 1.0,
+                    "abs_gap": 0.2
+                },
+                {
+                    "bin": "[0.9, 1.0)",
+                    "n": 54,
+                    "pos": 54,
+                    "mean_p": 0.999156,
+                    "emp_rate": 1.0,
+                    "abs_gap": 0.000844
+                }
+            ],
+            "calibration_slice_deployed": [
+                {
+                    "bin": "[0.0, 0.1)",
+                    "n": 7942,
+                    "pos": 1,
+                    "mean_p": 0.000211,
+                    "emp_rate": 0.000126,
+                    "abs_gap": 8.6e-05
+                },
+                {
+                    "bin": "[0.1, 0.2)",
+                    "n": 2,
+                    "pos": 0,
+                    "mean_p": 0.149725,
+                    "emp_rate": 0.0,
+                    "abs_gap": 0.149725
+                },
+                {
+                    "bin": "[0.2, 0.3)",
+                    "n": 2,
+                    "pos": 1,
+                    "mean_p": 0.218098,
+                    "emp_rate": 0.5,
+                    "abs_gap": 0.281902
+                },
+                {
+                    "bin": "[0.3, 0.4)",
+                    "n": 1,
+                    "pos": 1,
+                    "mean_p": 0.390541,
+                    "emp_rate": 1.0,
+                    "abs_gap": 0.609459
+                },
+                {
+                    "bin": "[0.4, 0.5)",
+                    "n": 1,
+                    "pos": 0,
+                    "mean_p": 0.483069,
+                    "emp_rate": 0.0,
+                    "abs_gap": 0.483069
+                },
+                {
+                    "bin": "[0.6, 0.7)",
+                    "n": 1,
+                    "pos": 1,
+                    "mean_p": 0.615089,
+                    "emp_rate": 1.0,
+                    "abs_gap": 0.384911
+                },
+                {
+                    "bin": "[0.7, 0.8)",
+                    "n": 2,
+                    "pos": 0,
+                    "mean_p": 0.737745,
+                    "emp_rate": 0.0,
+                    "abs_gap": 0.737745
+                },
+                {
+                    "bin": "[0.8, 0.9)",
+                    "n": 5,
+                    "pos": 4,
+                    "mean_p": 0.863232,
+                    "emp_rate": 0.8,
+                    "abs_gap": 0.063232
+                },
+                {
+                    "bin": "[0.9, 1.0)",
+                    "n": 44,
+                    "pos": 44,
+                    "mean_p": 0.979016,
+                    "emp_rate": 1.0,
+                    "abs_gap": 0.020984
+                }
+            ]
+        },
+        "limitation": "Calibration reliability is limited by small-sample positives: 417 total pre-test training frauds (417 on the BFSI split); the chronological validation slice used to fit calibration has only 52 frauds; held-out test has 75 frauds. Reliability bins in the middle/high range are sparse, Brier score has sampling noise, isotonic regression can overfit/step on ~52 positives (Platt scaling is more stable and is the deployed choice). Calibration reflects this synthetic BFSI generator's prevalence (~1%); it is NOT guaranteed on real traffic with base-rate shift."
+    },
     "costs": {
-        "allow_all": 2765660.68,
-        "limit_large": 39196973.771599986,
-        "static_ml": 110759.8595,
-        "cost_optimal": 235879.7808,
-        "savings_vs_allow_all": 2529780.8992000003,
-        "savings_vs_static_ml": -125119.9213
+        "allow_all": 2252641.45,
+        "static_ml": 570573.1283,
+        "cost_optimal": 472535.0923,
+        "ungated_tier2_cost_optimal": 91062.8169,
+        "savings_vs_allow_all": 1780106.3577,
+        "savings_vs_static_ml": 98038.03599999996
     },
     "personas": {
         "digital_saas": {
             "name": "Digital SaaS & Subscriptions",
-            "allow_all": 28800.0,
-            "limit_large": 28800.0,
-            "static_ml": 16047.2145,
-            "cost_optimal": 4160.0,
-            "savings_vs_allow_all": 24640.0,
-            "savings_vs_static_ml": 11887.2145,
-            "avg_p_star": 0.6924348044404329
+            "n_test": 2550,
+            "n_fraud": 20,
+            "n_tier1_pass": 2464,
+            "n_tier1_flag": 14,
+            "n_tier2_routed": 72,
+            "n_fraud_tier1_auto_cleared": 5,
+            "n_fraud_tier1_auto_flagged": 10,
+            "n_fraud_tier2_routed": 5,
+            "allow_all": 36000.0,
+            "static_ml": 27222.936,
+            "cost_optimal": 28982.936,
+            "ungated_tier2_cost_optimal": 9600.0,
+            "savings_vs_allow_all": 7017.0639999999985,
+            "savings_vs_static_ml": -1760.0,
+            "avg_p_star": 0.692458922209505
         },
         "electronics": {
             "name": "High-Value Electronics Retail",
-            "allow_all": 2244227.12,
-            "limit_large": 11999329.121599983,
-            "static_ml": 27299.272000000004,
-            "cost_optimal": 156392.0968,
-            "savings_vs_allow_all": 2087835.0232000002,
-            "savings_vs_static_ml": -129092.8248,
-            "avg_p_star": 0.09210274509125245
+            "n_test": 2513,
+            "n_fraud": 23,
+            "n_tier1_pass": 2406,
+            "n_tier1_flag": 27,
+            "n_tier2_routed": 80,
+            "n_fraud_tier1_auto_cleared": 4,
+            "n_fraud_tier1_auto_flagged": 15,
+            "n_fraud_tier2_routed": 4,
+            "allow_all": 1605322.51,
+            "static_ml": 434263.4808,
+            "cost_optimal": 331040.7108,
+            "ungated_tier2_cost_optimal": 43882.4004,
+            "savings_vs_allow_all": 1274281.7992,
+            "savings_vs_static_ml": 103222.77000000002,
+            "avg_p_star": 0.09212952530232399
         },
         "quick_commerce": {
             "name": "Quick Commerce & Food Delivery",
-            "allow_all": 40402.56,
-            "limit_large": 40402.560000000005,
-            "static_ml": 8610.420999999998,
-            "cost_optimal": 12348.667,
-            "savings_vs_allow_all": 28053.892999999996,
-            "savings_vs_static_ml": -3738.246000000001,
-            "avg_p_star": 0.458918909871161
+            "n_test": 2430,
+            "n_fraud": 13,
+            "n_tier1_pass": 2366,
+            "n_tier1_flag": 14,
+            "n_tier2_routed": 50,
+            "n_fraud_tier1_auto_cleared": 2,
+            "n_fraud_tier1_auto_flagged": 10,
+            "n_fraud_tier2_routed": 1,
+            "allow_all": 36769.240000000005,
+            "static_ml": 10713.5675,
+            "cost_optimal": 10713.5675,
+            "ungated_tier2_cost_optimal": 3612.6225,
+            "savings_vs_allow_all": 26055.672500000008,
+            "savings_vs_static_ml": 0.0,
+            "avg_p_star": 0.458930126552771
         },
         "gaming_assets": {
             "name": "Gaming & Digital Assets",
-            "allow_all": 452231.0,
-            "limit_large": 27128442.090000004,
-            "static_ml": 58802.952,
-            "cost_optimal": 62979.017,
-            "savings_vs_allow_all": 389251.983,
-            "savings_vs_static_ml": -4176.065000000002,
-            "avg_p_star": 0.3892069098617697
+            "n_test": 2507,
+            "n_fraud": 19,
+            "n_tier1_pass": 2378,
+            "n_tier1_flag": 22,
+            "n_tier2_routed": 107,
+            "n_fraud_tier1_auto_cleared": 0,
+            "n_fraud_tier1_auto_flagged": 15,
+            "n_fraud_tier2_routed": 4,
+            "allow_all": 574549.7,
+            "static_ml": 98373.144,
+            "cost_optimal": 101797.878,
+            "ungated_tier2_cost_optimal": 33967.794,
+            "savings_vs_allow_all": 472751.8219999999,
+            "savings_vs_static_ml": -3424.7339999999967,
+            "avg_p_star": 0.3891266944369328
         }
     },
     "confusion_matrices": {
         "static_ml": [
             [
-                9909,
-                16
+                9896,
+                29
             ],
             [
-                3,
-                72
+                13,
+                62
             ]
         ],
         "cost_optimal": [
             [
-                9884,
-                41
+                9895,
+                30
             ],
             [
-                3,
-                72
+                13,
+                62
+            ]
+        ],
+        "ungated_tier2_cost_optimal": [
+            [
+                9921,
+                4
+            ],
+            [
+                8,
+                67
             ]
         ]
     }

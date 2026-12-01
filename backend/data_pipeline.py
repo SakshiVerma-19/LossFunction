@@ -51,7 +51,7 @@ def generate_validation_bfsi_features(raw_csv_path):
     # Downsample genuine transactions while retaining 100% of ground-truth fraud for realistic ~1.0% prevalence
     fraud_df = df[df['Class'] == 1]
     genuine_df = df[df['Class'] == 0].sample(n=50000 - len(fraud_df), random_state=42)
-    df = pd.concat([fraud_df, genuine_df]).sort_values(by='Time').reset_index(drop=True)
+    df = pd.concat([fraud_df, genuine_df]).sort_values(by='Time', kind='stable').reset_index(drop=True)
     
     n_samples = len(df)
     print(f"Validation dataset structured: {n_samples} total transactions ({len(fraud_df)} fraud, {len(genuine_df)} genuine)")
@@ -166,10 +166,6 @@ def generate_validation_bfsi_features(raw_csv_path):
         
     df['amount_scaled'] = df['amount_scaled'].round(2)
     
-    # Compute relative amount deviation
-    cust_avg_amounts = df.groupby('customer_id')['amount_scaled'].transform('mean')
-    df['amount_vs_historical_ratio'] = (df['amount_scaled'] / cust_avg_amounts).round(2)
-    
     # 5. Pincode & Logistics Distance Risk (Realistic E-commerce Friction)
     df['shipping_pincode'] = df['billing_pincode']
     df['pincode_distance_risk'] = 0.05 # Baseline minimal risk
@@ -233,7 +229,7 @@ def generate_validation_bfsi_features(raw_csv_path):
         df.loc[idx, 'state'] = np.random.choice(other_states)
         
     # 9. Rolling 1-Hour Velocity
-    df = df.sort_values(by='Time').reset_index(drop=True)
+    df = df.sort_values(by='Time', kind='stable').reset_index(drop=True)
     df['dt_temp'] = pd.to_datetime(df['Time'], unit='s')
     df['velocity_1h'] = (
         df.groupby('customer_id', group_keys=False)
@@ -246,7 +242,24 @@ def generate_validation_bfsi_features(raw_csv_path):
     for idx in fraud_idx:
         if np.random.rand() < 0.60:
             df.loc[idx, 'velocity_1h'] += np.random.randint(1, 3)
-        
+
+    # 9b. Relative amount deviation strictly causally (past-only expanding window).
+    # Computed AFTER final stable chronological ordering.
+    # past mean = expanding mean over everything strictly BEFORE this row for the same
+    # customer; `shift(1)` excludes the current transaction -> no future/present leakage.
+    # First transaction per customer (no past) -> neutral 1.0.
+    past_avg_amounts = df.groupby('customer_id', sort=False)['amount_scaled'].transform(
+        lambda s: s.expanding().mean().shift(1)
+    )
+    df['amount_vs_historical_ratio'] = np.round(
+        np.where(
+            past_avg_amounts.notna() & (past_avg_amounts > 0),
+            df['amount_scaled'] / past_avg_amounts,
+            1.0
+        ),
+        2
+    )
+
     # ── 10. Payment Method Overlay ────────────────────────────────────────────
     pm_options = ["card", "upi", "netbanking"]
     pm_probs_gen   = [0.48, 0.38, 0.14]

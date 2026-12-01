@@ -1,40 +1,40 @@
 # LossFunction — Comprehensive Technical Specification & Architectural Deep Dive
 
-## Engineering Architecture, Cost-Optimal Decision Theory, Multi-Rail Indian BFSI Telemetry, and Production Latency SLAs
+## Engineering Architecture, Cost-Optimal Decision Theory, Multi-Rail Indian BFSI Telemetry, Calibration Audit, and Latency Profiling
 
 [![Project Context](https://img.shields.io/badge/Context-Razorpay%20Buildathon-blue.svg)](#1-executive-summary--design-philosophy)
 [![Security Boundary](https://img.shields.io/badge/Security%20Boundary-Strictly%20Defense--Only-emerald.svg)](#2-security-boundary-governance--defense-only-posture)
 [![Math Foundation](https://img.shields.io/badge/Decision%20Theory-Bayes%20Risk%20Minimization%20(p*)-purple.svg)](#3-formal-mathematical-formulation-cost-matrix-engine)
-[![Latency SLA](https://img.shields.io/badge/Tier%201%20SLA-%3C%2020ms-teal.svg)](#4-two-tier-production-architecture--latency-profiling)
-[![Kaggle Verified](https://img.shields.io/badge/Ground%20Truth-ROC--AUC%200.9850%20%7C%20PR--AUC%200.7779-gold.svg)](#7-comprehensive-evaluation-benchmarks--unit-economic-lift)
+[![Tier 1 Single-Row](https://img.shields.io/badge/Tier%201%20Single--Row-%3C%203ms%20(SLA%20%3C%2020ms)-teal.svg)](#4-two-tier-architecture--measured-latency-profiling)
+[![Kaggle Verified](https://img.shields.io/badge/Kaggle%20Ground%20Truth-ROC--AUC%200.9850%20%7C%20PR--AUC%200.7779-gold.svg)](#7-comprehensive-evaluation-benchmarks--uncertainty-analysis)
 
 ---
 
 ## 1. Executive Summary & Design Philosophy
 
-**LossFunction** is a production-grade transaction fraud risk scoring and triage system engineered for the **Razorpay Buildathon**. The project addresses three critical limitations found in contemporary payment gateway fraud systems:
+**LossFunction** is an advisory transaction fraud risk scoring and human-in-the-loop (HITL) triage prototype built for the **Razorpay Buildathon**. It addresses three practical engineering challenges in payment gateway fraud mitigation:
 
-1. **The Cost Asymmetry Blindspot**: Standard machine learning deployments treat transaction fraud as a symmetric binary classification problem, optimizing for statistical proxies such as Accuracy, F1-Score, or an arbitrary fixed threshold ($p > 0.50$). In reality, **a false positive (blocking a genuine customer) and a false negative (allowing a fraudulent transaction) impose fundamentally asymmetrical financial costs**. A false positive destroys customer Lifetime Value (LTV), drives customer churn to competing payment gateways, and wastes customer acquisition cost (CAC). Conversely, a false negative causes immediate inventory loss, chargeback processing fees, and card network dispute fines.
-2. **Synchronous Card Authorization Latency**: Modern payment gateways must complete risk evaluation within the synchronous card authorization window (`< 20ms`). Heavy gradient-boosted ensembles (100+ deep trees), complex feature aggregations, and game-theoretic SHAP explainability cannot be executed within this 20ms boundary without risking gateway timeouts and drop-offs.
-3. **The "Comfortable 1.0000 AUC" Trap**: Many fraud models achieve artificial `1.0000` test ROC-AUC scores on synthetically generated datasets that feature non-overlapping feature bounds or rely on anonymized PCA shortcuts. When exposed to noisy production traffic, uncalibrated minority-class multipliers produce severely distorted probabilities that break Bayes-optimal decisioning.
+1. **Cost Asymmetry**: Standard ML classifiers default to a fixed cutoff (such as $p > 0.50$), treating false positives and false negatives symmetrically. In payment processing, **a false positive (blocking a genuine customer, risking LTV churn) and a false negative (missing fraud, incurring inventory loss + chargeback fees) impose unequal financial costs** that vary widely across merchant verticals and ticket sizes.
+2. **Synchronous Card Authorization Budgets**: Payment gateways enforce tight latency budgets (`< 20ms`) during synchronous card authorization, whereas heavier tree ensembles and local SHAP `TreeExplainer` attributions add latency overhead and should be decoupled from the synchronous fast path.
+3. **Synthetic Separability vs. Real Data**: Synthetic fraud generators with non-overlapping feature intervals—or downsampled benchmarks relying on anonymized PCA components—can produce artificial `1.0000` ROC-AUC scores that fail to reflect noisy production card traffic.
 
-### Foundational Pillars of LossFunction
+### Repository Scope (Two Separate Pipelines)
 
-To resolve these challenges, LossFunction introduces three architectural innovations:
-1. **Two-Tier Latency Triage**: A lightweight Tier 1 LightGBM gatekeeper (`< 0.002 ms` benchmark vs. `< 20ms` SLA) that fast-passes low-risk transactions and fast-flags obvious fraud, routing only ambiguous "gray area" transactions to an asynchronous Tier 2 deep analysis queue (`45.2 ms` benchmark vs. `< 500ms` SLA).
-2. **Cost-Optimal Bayes Decisioning ($p^*$)**: A closed-form mathematical decision engine that calculates an optimal decision threshold ($p^*$) tailored to each merchant persona's unit economics (gross margin, ticket size, churn penalty, chargeback fees, and digital vs. physical inventory risk).
-3. **Multi-Rail Indian BFSI Telemetry**: Authentic modeling of Indian payment rails across **Cards** (regional rural/co-operative BINs, 60s retries), **UPI** (VPA handle age, 60s attempt velocity), and **Net-Banking** (IFSC routing, session anomaly telemetry, hashed accounts), with real-world overlapping distributions.
+This repository deliberately separates **real-data benchmarking** from **multi-rail Indian BFSI systems prototyping**:
+
+- **Pipeline A — Unaltered Kaggle Ground Truth** ([`backend/run_kaggle_benchmark.py`](./backend/run_kaggle_benchmark.py)): Trains and evaluates Tier 1 LightGBM and Tier 2 unweighted XGBoost on the pure 284,807-row `mlg-ulb/creditcardfraud` dataset using only `V1`–`V28`, `Amount`, `amount_log`, and `Time`-derived `hour` (zero synthetic overlays).
+- **Pipeline B — Indian BFSI Multi-Rail Prototype** ([`backend/data_pipeline.py`](./backend/data_pipeline.py), [`backend/model_pipeline.py`](./backend/model_pipeline.py), [`backend/app.py`](./backend/app.py), [`frontend/`](./frontend)): Overlays class-conditioned Indian payment signals (Cards, UPI, Net-Banking, Pincode logistics) onto a 50,000-row sample to exercise the FastAPI backend, SHAP reason-code generator, persona cost matrix, and React Risk Ops dashboard.
 
 ---
 
 ## 2. Security Boundary, Governance & Defense-Only Posture
 
 > ### Explicit Defense-Only Boundary Declaration
-> **LossFunction is engineered strictly as a Read-Only Advisory Scoring & Decision Support Pipeline:**
-> - **Zero Offensive Capabilities**: The system contains **zero egress API routes** capable of autonomously triggering payment blocks, account bans, card network retaliations, or merchant fund freezes.
-> - **Human-in-the-Loop Review Trail**: Every risk recommendation culminates in a structured advisory queue where human risk ops analysts retain final decision authority.
-> - **Advisory Verdict Semantics**: System verdicts (`ALLOW`, `HOLD`, `REVIEW`) represent advisory classifications to assist human analysts and payment gateway policy rule engines.
-> - **Validation & Stress-Testing Suite**: All synthetic data simulation steps are strictly framed as stress-testing suites to benchmark model robustness against class imbalance.
+> **LossFunction is strictly a Read-Only Advisory Scoring & Decision Support Prototype:**
+> - **Zero Offensive Capabilities**: Contains **zero egress API routes** capable of autonomously triggering payment declines, account bans, card network blocks, or merchant fund freezes.
+> - **Human-in-the-Loop Review Trail**: Every risk recommendation (`Allow`, `Review`, `Hold`) feeds an interactive review queue where human analysts retain final adjudication authority.
+> - **Advisory Verdict Semantics**: Model outputs ($p$, $p^*$, reason codes) represent advisory risk intelligence for operations analysts and gateway policy rule engines.
+> - **Defense-Only Stress-Testing**: Synthetic BFSI data generation modules exist solely to exercise multi-rail schemas, SHAP explanations, and dashboard workflows.
 
 ---
 
@@ -42,19 +42,15 @@ To resolve these challenges, LossFunction introduces three architectural innovat
 
 ### 3.1 Decision Theory & Bayes Risk Formulation
 
-Let each transaction be represented by a feature vector $X \in \mathbb{R}^d$ and an amount $A \in \mathbb{R}^+$. Let the true state of the transaction be $y \in \{0, 1\}$, where:
-- $y = 0$: Genuine transaction.
-- $y = 1$: Fraudulent transaction.
-
-The model estimates the posterior fraud probability:
+Let each transaction be represented by feature vector $X \in \mathbb{R}^d$ and ticket amount $A \in \mathbb{R}^+$, with true label $y \in \{0, 1\}$ ($0$ = genuine, $1$ = fraud). Given an estimated posterior fraud probability:
 
 $$p(X) = P(y = 1 \mid X)$$
 
-Let the decision rule be $\hat{y} \in \{0, 1\}$, where $\hat{y} = 0$ corresponds to **Allow (Pass)** and $\hat{y} = 1$ corresponds to **Hold (Flag for Review)**.
+let the binary decision be $\hat{y} \in \{0, 1\}$, where $\hat{y} = 0$ is **Allow (Pass)** and $\hat{y} = 1$ is **Hold (Flag for Review)**.
 
-### 3.2 The Asymmetric Loss Matrix
+### 3.2 Asymmetric Loss Matrix
 
-The financial cost of a decision depends on both the decision $\hat{y}$ and the ground truth $y$, as well as merchant vertical parameters $k$:
+For merchant vertical $k$, decision costs are defined as:
 
 | Ground Truth ($y$) | Decision $\hat{y} = 0$ (Allow) | Decision $\hat{y} = 1$ (Hold) |
 |---|---|---|
@@ -62,545 +58,255 @@ The financial cost of a decision depends on both the decision $\hat{y}$ and the 
 | **Fraud ($y = 1$)** | **False Negative (FN)**: $\text{Cost}_{\text{FN}}(A, k)$ | **True Positive (TP)**: $\text{Cost}_{\text{TP}}(k) = C_{\text{review}, k}$ |
 
 #### 1. Cost of a False Negative ($\text{Cost}_{\text{FN}}$)
-When fraud passes undetected, the merchant bears the loss of the physical goods (or zero inventory loss if the good is digital), plus payment gateway chargeback dispute fees and card network non-compliance penalties:
+When fraud passes undetected, the merchant bears physical inventory loss (or zero marginal inventory loss for digital goods), plus gateway chargeback fees and network dispute penalties:
 
 $$\text{Cost}_{\text{FN}}(A, k) = (1 - m_k \cdot \mathbb{I}_{\text{digital}}) \cdot A + C_{\text{chargeback\_fee}, k} + C_{\text{penalty}, k}$$
 
-Where:
-- $A$: Transaction ticket amount in INR (₹).
-- $m_k$: Merchant gross profit margin ($0 < m_k < 1$).
-- $\mathbb{I}_{\text{digital}} \in \{0, 1\}$: Indicator variable; 1 if the product is purely digital (software license, SaaS subscription) with near-zero marginal inventory replication cost, and 0 for physical goods (electronics, groceries, retail).
-- $C_{\text{chargeback\_fee}, k}$: Fixed dispute processing fee levied by the payment aggregator/gateway (typically ₹1,000 – ₹1,800).
-- $C_{\text{penalty}, k}$: Regulatory and card network scheme penalty for excessive fraud ratios (typically ₹200 – ₹600).
+*(Note: in [`backend/model_pipeline.py`](./backend/model_pipeline.py#L216-L217) and [`backend/app.py`](./backend/app.py#L323-L324), `prod_loss = 0.0 if is_digital else amount`, corresponding to zero inventory loss for `digital_saas` and full `amount` loss for physical/liquid personas; in [`backend/run_kaggle_benchmark.py`](./backend/run_kaggle_benchmark.py#L151), `c_fn = Amount + 20.0`.)*
 
 #### 2. Cost of a False Positive ($\text{Cost}_{\text{FP}}$)
-When a legitimate customer is mistakenly blocked, the merchant suffers immediate operational friction, the lost gross margin of that transaction, and the risk of permanent customer lifetime value (LTV) churn:
+When a genuine customer is blocked, the merchant incurs immediate friction, LTV churn risk, and the lost gross margin on that transaction:
 
 $$\text{Cost}_{\text{FP}}(A, k) = C_{\text{friction}, k} + C_{\text{churn}, k} + m_k \cdot A$$
 
-Where:
-- $C_{\text{friction}, k}$: Cost of immediate customer support overhead, SMS/OTP re-verification, and cart abandonment friction (typically ₹150 – ₹300).
-- $C_{\text{churn}, k}$: Expected financial loss due to permanent customer defection to a competitor (e.g., switching from Swiggy to Zepto, or cancelling a recurring SaaS subscription; typically ₹600 – ₹3,000).
-- $m_k \cdot A$: Direct lost profit margin from the cancelled genuine sale.
-
 #### 3. Cost of a True Positive ($\text{Cost}_{\text{TP}}$)
-When fraud is held and routed to review, the fraud loss is prevented, but the merchant incurs the labor and operational cost of human review:
-
-$$\text{Cost}_{\text{TP}}(k) = C_{\text{review}, k}$$
-
-Where $C_{\text{review}, k}$ is the cost of analyst triage (typically ₹30 – ₹80 per case).
+In the BFSI persona engine, holding a fraudulent transaction avoids $\text{Cost}_{\text{FN}}$ while incurring analyst review cost $C_{\text{review}, k}$. In the simplified Kaggle USD evaluation, $C_{\text{review}} = 0$.
 
 ---
 
 ### 3.3 Derivation of the Cost-Optimal Decision Threshold ($p^*$)
 
-Under Bayes Decision Theory, the optimal policy selects the action that minimizes the conditional expected financial loss.
-
 **Expected Loss of Allowing ($\hat{y} = 0$):**
-$$\mathbb{E}[L \mid \hat{y} = 0, X] = p(X) \cdot \text{Cost}_{\text{FN}}(A, k) + (1 - p(X)) \cdot 0 = p(X) \cdot \text{Cost}_{\text{FN}}(A, k)$$
+$$\mathbb{E}[L \mid \hat{y} = 0, X] = p(X) \cdot \text{Cost}_{\text{FN}}(A, k)$$
 
 **Expected Loss of Holding ($\hat{y} = 1$):**
 $$\mathbb{E}[L \mid \hat{y} = 1, X] = p(X) \cdot C_{\text{review}, k} + (1 - p(X)) \cdot \text{Cost}_{\text{FP}}(A, k)$$
 
-The optimal decision is to **HOLD** if and only if the expected loss of holding is strictly less than the expected loss of allowing:
-
-$$\mathbb{E}[L \mid \hat{y} = 1, X] < \mathbb{E}[L \mid \hat{y} = 0, X]$$
+Holding minimizes expected loss when $\mathbb{E}[L \mid \hat{y} = 1, X] < \mathbb{E}[L \mid \hat{y} = 0, X]$:
 
 $$p(X) \cdot C_{\text{review}, k} + (1 - p(X)) \cdot \text{Cost}_{\text{FP}}(A, k) < p(X) \cdot \text{Cost}_{\text{FN}}(A, k)$$
 
-Expanding and rearranging terms:
-
-$$\text{Cost}_{\text{FP}}(A, k) - p(X) \cdot \text{Cost}_{\text{FP}}(A, k) + p(X) \cdot C_{\text{review}, k} < p(X) \cdot \text{Cost}_{\text{FN}}(A, k)$$
-
 $$\text{Cost}_{\text{FP}}(A, k) < p(X) \cdot \left[ \text{Cost}_{\text{FN}}(A, k) + \text{Cost}_{\text{FP}}(A, k) - C_{\text{review}, k} \right]$$
 
-Solving for $p(X)$:
+This produces the two exact forms implemented in the repository:
+1. **With analyst review cost ($C_{\text{review}, k} > 0$)** in [`backend/model_pipeline.py`](./backend/model_pipeline.py#L219) and [`backend/app.py`](./backend/app.py#L328-L329) (clipped to `[0.01, 0.95]`):
+   $$p^*(A, k) = \frac{\text{Cost}_{\text{FP}}(A, k)}{\text{Cost}_{\text{FN}}(A, k) + \text{Cost}_{\text{FP}}(A, k) - C_{\text{review}, k}}$$
+2. **Without review cost ($C_{\text{review}} = 0$)** in [`backend/run_kaggle_benchmark.py`](./backend/run_kaggle_benchmark.py#L156):
+   $$p^* = \frac{\text{Cost}_{\text{FP}}}{\text{Cost}_{\text{FP}} + \text{Cost}_{\text{FN}}}$$
 
-$$p(X) > \frac{\text{Cost}_{\text{FP}}(A, k)}{\text{Cost}_{\text{FN}}(A, k) + \text{Cost}_{\text{FP}}(A, k) - C_{\text{review}, k}} \equiv p^*(A, k)$$
+All cost inputs (`margin`, `C_chargeback_fee`, `C_penalty`, `C_friction`, `C_churn`, `C_review`, plus Kaggle's `$20` chargeback / `2.5%` margin / `$12` friction) are **domain-assumed constants**; $p^*$ is computed analytically per row and is **not** fitted on test labels.
 
-This yields the **Closed-Form Cost-Optimal Threshold ($p^*$)**:
+### 3.4 Operational Advisory Routing Rules ([`backend/app.py`](./backend/app.py#L136-L141))
 
-$$p^*(A, k) = \frac{\text{Cost}_{\text{FP}}(A, k)}{\text{Cost}_{\text{FN}}(A, k) + \text{Cost}_{\text{FP}}(A, k) - C_{\text{review}, k}}$$
+$$\text{Advisory Recommendation} = \begin{cases} \mathbf{Hold}, & \text{if } p(X) > p^*(A, k) \\ \mathbf{Review}, & \text{if } 0.5 \cdot p^*(A, k) < p(X) \le p^*(A, k) \\ \mathbf{Allow}, & \text{if } p(X) \le 0.5 \cdot p^*(A, k) \end{cases}$$
 
-### 3.4 Operational Decision Routing Rules
-
-In the LossFunction production dashboard, the model outputs both posterior probability $p(X)$ and threshold $p^*(A, k)$, mapping transactions into three operational tiers:
-
-$$\text{Advisory Recommendation} = \begin{cases} \mathbf{HOLD}, & \text{if } p(X) > p^*(A, k) \\ \mathbf{REVIEW}, & \text{if } 0.5 \cdot p^*(A, k) < p(X) \le p^*(A, k) \\ \mathbf{ALLOW}, & \text{if } p(X) \le 0.5 \cdot p^*(A, k) \end{cases}$$
-
----
-
-### 3.5 Merchant Persona Parameter Profiles
+### 3.5 Merchant Persona Parameter Profiles (`data/model_metadata.json` & `data/metrics_summary.json`)
 
 | Parameter | Digital SaaS & Subscriptions | High-Value Electronics Retail | Quick Commerce & Food Delivery | Gaming & Digital Assets |
 |---|---|---|---|---|
-| **Representative Merchants** | Notion, Zoho, Slack | Croma, Apple Store, Reliance Digital | Zepto, Swiggy Instamart, Blinkit | Steam, WinZO, Google Play |
-| **Merchant Category Code (MCC)**| `5734` (Computer Software) | `5732` (Electronics Stores) | `5812` (Eating Places / Grocery) | `7995` (Gaming / Betting / Vouchers) |
-| **Typical Ticket Size ($A$)** | ₹199 – ₹1,499 | ₹18,000 – ₹75,000 | ₹180 – ₹1,800 | ₹1,200 – ₹28,000 |
+| **Representative Merchants** | Notion / Zoho SaaS | Croma / Apple Store | Zepto / Swiggy Instamart | Steam / WinZO Gaming |
+| **MCC** | `5734` | `5732` | `5812` | `7995` |
+| **Simulated Ticket Range** | ₹199 – ₹1,499 | ₹18,000 – ₹75,000 | ₹180 – ₹1,800 | ₹1,200 – ₹28,000 |
 | **Gross Margin ($m_k$)** | **85%** (`0.85`) | **8%** (`0.08`) | **15%** (`0.15`) | **70%** (`0.70`) |
-| **Digital Good ($\mathbb{I}_{\text{digital}}$)**| `1` (Zero inventory loss) | `0` (100% physical inventory loss)| `0` (Perishable goods loss) | `0` (Liquid asset loss) |
-| **Chargeback Fee ($C_{\text{chargeback}}$)**| ₹1,500 | ₹1,500 | ₹1,000 | ₹1,800 |
-| **Scheme Penalty ($C_{\text{penalty}}$)** | ₹300 | ₹500 | ₹200 | ₹600 |
+| **Digital Flag (`is_digital`)** | `true` | `false` | `false` | `false` |
+| **Chargeback Fee ($C_{\text{chargeback}}$)** | ₹1,500 | ₹1,500 | ₹1,000 | ₹1,800 |
+| **Penalty ($C_{\text{penalty}}$)** | ₹300 | ₹500 | ₹200 | ₹600 |
 | **Friction Cost ($C_{\text{friction}}$)** | ₹250 | ₹300 | ₹150 | ₹200 |
-| **Churn Loss ($C_{\text{churn}}$)** | **₹3,000** (High recurring LTV) | ₹800 (One-time buyer) | **₹1,500** (App defection) | ₹600 (Low brand loyalty) |
+| **Churn Loss ($C_{\text{churn}}$)** | **₹3,000** | ₹800 | **₹1,500** | ₹600 |
 | **Review Cost ($C_{\text{review}}$)** | ₹40 | ₹80 | ₹30 | ₹50 |
-| **Average Optimal Threshold ($p^*$)** | **`69.2%`** | **`9.2%`** | **`45.9%`** | **`38.9%`** |
+| **Observed Avg $p^*$** | **`69.24%`** | **`9.21%`** | **`45.89%`** | **`38.92%`** |
 
 ---
 
-## 4. Two-Tier Production Architecture & Latency Profiling
+## 4. Two-Tier Architecture & Measured Latency Profiling
 
-Payment gateway authorization pipelines must return an approval or decline signal within `20 milliseconds`. Evaluating high-dimensional feature spaces, cross-merchant graph traversals, and SHAP kernel explainers within this synchronous SLA causes gateway drop-offs.
-
-LossFunction decomposes risk scoring into a **Two-Tier Production Triage**:
+### 4.1 Conceptual Gateway Flow vs. Current Prototype Execution
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant Gateway as Payment Gateway
-    participant T1 as Tier 1 Fast Engine (<20ms)
+    participant T1 as Tier 1 LightGBM (<20ms SLA)
     participant Triage as Triage Router
-    participant T2 as Tier 2 Deep Queue (<500ms)
+    participant T2 as Tier 2 XGBoost + SHAP
     participant HITL as Risk Ops Analyst Dashboard
 
-    Gateway->>T1: Ingest Transaction Payload (Cards / UPI / NB)
-    Note over T1: Fast Tabular LightGBM (0.0003 - 0.002 ms)
-    T1->>Triage: Emit Tier 1 Fast Score (p_t1)
+    Gateway->>T1: Ingest Transaction Payload
+    T1->>Triage: Emit Tier 1 Score (p_t1)
     
     alt p_t1 < 0.20 (Fast-Path Pass)
-        Triage-->>Gateway: Immediate Auto-Clear (< 5ms total)
+        Triage-->>Gateway: Auto-Clear at Authorization
     else p_t1 >= 0.85 (Fast-Path Flag)
-        Triage-->>Gateway: High-Priority Flag (< 5ms total)
-        Triage->>T2: Async Deep Profile + Priority Queue
+        Triage-->>Gateway: Priority Hold / 3DS Challenge
+        Triage->>T2: Enrich with SHAP Reason Codes
     else 0.20 <= p_t1 < 0.85 (Deep Queue Gray Area)
-        Triage->>T2: Enqueue for Deep Behavioral Evaluation
-        Note over T2: Full Indian BFSI Signals + XGBoost (45.2 ms)<br/>TreeExplainer SHAP Values + Dynamic p*
-        T2->>HITL: Stream Enriched Case with Top-3 Reason Codes
-        HITL->>HITL: Analyst Inspects SHAP Waterfall & Unit Economics
-        HITL-->>Gateway: Analyst Submits Final Verdict (Allow / Hold)
+        Triage->>T2: Run Deep Scoring (~6.1 ms) / Pre-Capture Hold
+        T2->>HITL: Stream SHAP Waterfall + Dynamic p*
+        HITL-->>Gateway: Analyst Submits Allow / Hold Adjudication
     end
 ```
 
-### 4.1 Tier 1: Instant Low-Latency Gatekeeper (< 20ms SLA)
+**Important Implementation Distinctions in the Current Codebase:**
+1. **True Two-Tier Gating**: `model_pipeline.py` (and `run_kaggle_benchmark.py`) train Tier 1 LightGBM and Tier 2 XGBoost and then apply **Tier-1 gating**: only **gray-band** rows (`0.20 <= p_t1 < 0.85`) are routed to Tier-2 XGBoost; Fast-Path Pass auto-clears; Fast-Path Flag auto-holds. **XGBoost inference runs only on gray rows**, and **end-to-end recall** counts frauds Tier-1 auto-clears as missed. An additional 100%-routed UNGATED run is computed *only* for offline recall/cost tradeoff comparison. See `metrics_summary.json → two_tier_gating`, `end_to_end`. **Calibration**: Tier-2 probabilities get **Platt scaling** (+ isotonic reference) fitted on a **chronological validation slice**, not test; reliability curve + Brier + ECE in `data/calibration_report.json`.
+2. **Prototype API Serving**: [`backend/app.py`](./backend/app.py) serves pre-scored rows from `data/test_predictions.csv` and precomputed SHAP values from `data/test_shap_values.npy`. `/api/score_live` performs **real inference** on `data/tier1_lightgbm.txt` (Tier-1), applies **Tier-1 gating**, and runs `data/tier2_xgboost.bin` + calibrator **only for gray-band** rows.
+3. **Authorization-Time Semantics for `0.20–0.85`**: In a live payment gateway, a synchronous checkout request cannot wait on human analyst review. In production, gray-area traffic must either resolve within the auth window via synchronous Tier 2 scoring / 3DS step-up challenge, or soft-authorize at checkout with an asynchronous **pre-capture / settlement hold** (viable for physical goods or delayed merchant payouts, not instant digital fulfillment).
 
-- **Model Engine**: LightGBM Classifier (`LGBMClassifier`).
-- **Hyperparameters**:
-  - `n_estimators`: `60`
-  - `max_depth`: `4`
-  - `num_leaves`: `15`
-  - `learning_rate`: `0.08`
-  - `scale_pos_weight`: `pos_weight * 0.25`
-  - `verbosity`: `-1`
-- **Feature Vector (9 Fast Tabular Signals)**:
-  1. `amount_scaled`: Transaction ticket amount in INR.
-  2. `hour_ist`: Local Indian Standard Time transaction hour (`0–23`).
-  3. `time_mcc_anomaly`: Binary flag for overnight liquid asset purchases (`2:00 AM – 5:00 AM IST`).
-  4. `velocity_1h`: Number of transactions on customer account in the preceding 3,600 seconds.
-  5. `card_testing_velocity_60s`: Number of failed card authentication attempts within the preceding 60 seconds.
-  6. `mcc_fraud_rate`: Empirical Bayes smoothed target-encoded risk for the merchant category code.
-  7. `bin_regional_risk`: Historical default/risk multiplier for the issuing bank identification number.
-  8. `payment_method_risk`: Composite numeric risk score based on the payment rail.
-  9. `upi_velocity_60s`: Number of UPI payment attempts initiated within 60 seconds.
-- **Empirical Latency Benchmark**:
-  - Feature extraction simulation: `~3.00 ms`
-  - Single-transaction inference: **`0.0003 – 0.002 ms`**
-  - Total synchronous pipeline latency: **`~3.002 ms`** (Well within the `< 20ms` payment authorization SLA).
+---
 
-### 4.2 Tier 2: Deep Analysis & Explainability Engine (< 500ms SLA)
+### 4.2 Measured Latency Benchmarks (Batch-Amortized vs. Single-Row `N=1`)
 
-- **Model Engine**: Calibrated XGBoost Classifier (`XGBClassifier`) + Local SHAP TreeExplainer (`shap.TreeExplainer`).
-- **Hyperparameters**:
-  - `n_estimators`: `100`
-  - `max_depth`: `5`
-  - `learning_rate`: `0.08`
-  - `eval_metric`: `'logloss'`
-  - `scale_pos_weight`: `pos_weight * 0.25`
-- **Feature Vector (15 Rich Behavioral & Multi-Rail Signals)**:
-  Includes all Tier 1 signals plus deep domain features:
-  1. `amount_vs_historical_ratio`: Ratio of current ticket to customer's 90-day baseline spend.
-  2. `pincode_distance_risk`: Logistical distance mismatch score between billing and shipping pincodes.
-  3. `device_mismatch`: Unrecognized hardware / browser fingerprint hash mismatch.
-  4. `ip_mismatch`: Cellular / dynamic IP state mismatch against registered home state.
-  5. `vpa_age_days`: Account age in days for UPI Virtual Payment Addresses.
-  6. `netbanking_session_risk`: Continuous telemetry risk score for Net-Banking logins.
-- **Explainability**: Local Shapley values computed via tree path traversal, decomposed into top-3 human-readable domain reason codes.
-- **Empirical Latency Benchmark**:
-  - Deep inference + SHAP computation: **`45.2 ms`** (Well within the `< 500ms` asynchronous review SLA).
+The training scripts originally logged `((time.time() - t_start) / len(X_test)) * 1000`, dividing full-batch inference time by `N` (`56,962` on Kaggle, `10,000` on BFSI), which yielded sub-microsecond amortized values (`0.0003 ms` / `0.002 ms`, rounding to `0.0` in `data/metrics_summary.json`). Additionally, `"tier2_queue_ms": 45.2` in `model_pipeline.py` is a hardcoded estimate.
+
+Direct `N = 1` single-row measurements on this machine establish the actual Python call overhead:
+
+| Model / Path | Batch-Amortized (`time / N`) | True Single-Row (`N = 1`) | Target SLA |
+|---|:---:|:---:|:---:|
+| **Kaggle Tier 1 LightGBM** (50 trees, depth 3, 3 features) | `0.0003 – 0.00056 ms` | **`2.835 ms`** (`LGBMClassifier.predict_proba`, 1-row DataFrame)<br>**`0.091 ms`** (`Booster.predict`, 1-row NumPy) | `< 20 ms` |
+| **BFSI Tier 1 LightGBM** (60 trees, depth 4, 9 features) | `0.00095 – 0.002 ms` | **`0.077 ms`** (`Booster.predict`, 1-row NumPy) | `< 20 ms` |
+| **BFSI Tier 2 XGBoost + SHAP** (100 trees, depth 5, 15 features) | — | **`6.137 ms`** (`2.577 ms` XGB + `3.560 ms` SHAP `TreeExplainer`) | `< 500 ms` |
 
 ---
 
 ## 5. Multi-Rail Indian BFSI Telemetry & Feature Engineering
 
-LossFunction is built around the specific payment dynamics of the Indian payments ecosystem:
+All 15 BFSI features exist exclusively in [`backend/data_pipeline.py`](./backend/data_pipeline.py) and [`backend/model_pipeline.py`](./backend/model_pipeline.py) (they are **not** present in `data/creditcard.csv` or `run_kaggle_benchmark.py`):
 
-| Feature Name | Tier | Rail | Type | Domain Logic & Fraud Indicator |
+| Feature Name | Tier | Rail | Type | Implementation Details |
 |---|:---:|:---:|:---:|---|
-| `amount_scaled` | T1, T2 | All | Float | Transaction ticket amount scaled to realistic Indian merchant persona price bands (₹180 to ₹75,000). |
-| `hour_ist` | T1, T2 | All | Int | Transaction timestamp converted to Indian Standard Time (UTC+5:30). |
-| `time_mcc_anomaly` | T1, T2 | All | Binary | Active when high-ticket liquid digital assets (MCC `7995`, `5734`) are purchased between `02:00` and `05:00` AM IST. |
-| `velocity_1h` | T1, T2 | All | Int | Rolling 1-hour customer transaction count calculated across rolling pandas datetime buffers. |
-| `card_testing_velocity_60s` | T1, T2 | Card | Int | Number of rapid authorization retry failures in the preceding 60 seconds (hallmark of automated bot BIN attacks). |
-| `card_bin` / `bin_regional_risk` | T1, T2 | Card | Categorical / Float | Bank Identification Number (first 6 digits) risk tier. Covers Metro Tier 1 (HDFC Infinia `451123`, ICICI Sapphiro `510022`), National PSU (SBI Global `400015`, PNB RuPay `652156`), Rural Regional (Aryavart Gramin `607100`), and Urban Co-op (Saraswat Co-op `504437`). Flags rural co-operative cards on high-ticket luxury purchases. |
-| `payment_method` | T1, T2 | All | Categorical | Payment method choice (`card`, `upi`, `netbanking`). |
-| `payment_method_risk` | T1, T2 | All | Float | Composite risk score summarizing velocity, account age, and session telemetry per payment channel. |
-| `vpa` / `upi_velocity_60s` | T1, T2 | UPI | String / Int | Customer Virtual Payment Address (e.g. `user@okicici`, `user@oksbi`) and 60-second burst velocity. |
-| `vpa_age_days` | T2 | UPI | Int | Days elapsed since UPI VPA handle registration. Fresh disposable VPAs (<30 days) indicate synthetic burst attempts. |
-| `ifsc_code` | T2 | Net-Banking | String | Indian Financial System Code identifying originating bank branch (`HDFC0*`, `SBIN0*`, `ICIC0*`, `UTIB0*`). |
-| `bank_account_hash` | T2 | Net-Banking | String | SHA-256 hashed bank account identifier preserving customer privacy while tracking multi-session abuse. |
-| `netbanking_session_risk` | T2 | Net-Banking | Float | Continuous score (`0.0–1.0`) quantifying suspicious authentication telemetry, credential stuffing, and session anomalies. |
-| `pincode_distance_risk` | T2 | Logistics | Float | Geodesic risk index between cardholder billing pincode (e.g. Metro `400001` Mumbai) and delivery shipping destination (e.g. Remote `795001` Imphal). Flags drop-shipping theft. |
-| `device_mismatch` | T2 | Device | Binary | Hardware fingerprint hash discrepancy against customer profile baseline. |
-| `ip_mismatch` | T2 | Network | Binary | Geolocation mismatch between IP address geolocation state and customer registered home state. |
-| `amount_vs_historical_ratio` | T2 | Behavioral | Float | Ratio of current transaction amount to customer 90-day mean ticket size. Ratio $> 3.0\times$ flags stolen credentials. |
-| `mcc_fraud_rate` | T1, T2 | Merchant | Float | Empirical Bayes smoothed target encoding: $\frac{\text{sum}(\text{fraud}) + C \cdot \text{prior}}{\text{count} + C}$, where $C=10$ and $\text{prior}=0.010425$. |
+| `amount_scaled` | T1, T2 | All | Float | Amount scaled into merchant persona price bands (₹180 – ₹75,000+). |
+| `hour_ist` | T1, T2 | All | Int | Derived from `(Time / 3600) % 24`, with night overrides (`2–4 AM`) on `8%` of genuine and `35%` of fraud rows. |
+| `time_mcc_anomaly` | T1, T2 | All | Binary | `1` when `2 <= hour_ist <= 5` and persona is `gaming_assets` or `digital_saas` (or `35%` of fraud rows). |
+| `velocity_1h` | T1, T2 | All | Int | Rolling 3,600s count per `customer_id` (`closed='left'`), plus `+1` or `+2` synthetic boost on `60%` of fraud rows. |
+| `card_testing_velocity_60s` | T1, T2 | Card | Int | Sampled `[0–2]` for genuine (`p=[0.88, 0.10, 0.02]`) vs. `[0–5]` for fraud. |
+| `bin_regional_risk` | T1, T2 | Card | Float | Mapped from 7 sample Indian BINs (`0.015` HDFC Metro up to `0.085` Aryavart Gramin Regional). |
+| `payment_method_risk` | T1, T2 | All | Float | Card: `bin_regional_risk`; UPI: `min(upi_velocity_60s * 0.12, 0.60) + max(0, 1 - vpa_age_days/365) * 0.35`; Net-Banking: `netbanking_session_risk`. |
+| `upi_velocity_60s` | T1, T2 | UPI | Int | Sampled `[0–2]` for genuine UPI (`p=[0.85, 0.12, 0.03]`) vs. `[0–4]` for fraud UPI. |
+| `mcc_fraud_rate` | T1, T2 | Merchant | Float | Empirical Bayes smoothed target encoding fit on `train_df` only (`smoothing=10`, `global_prior=0.010425`). |
+| `amount_vs_historical_ratio` | T2 | Behavioral | Float | `amount_scaled / past_mean`, past-only per-customer **expanding** mean `expanding().mean().shift(1)` on stable chronological order (excludes current; no future/present leakage; first tx → `1.0`); see Section 6.2. |
+| `pincode_distance_risk` | T2 | Logistics | Float | Baseline `0.05`; `15%` genuine mismatch (`0.15–0.45`), `65%` fraud remote mismatch (`0.65–0.90`), `35%` fraud local (`0.10–0.40`). |
+| `device_mismatch` | T2 | Device | Binary | `12%` genuine vs. `75%` fraud. |
+| `ip_mismatch` | T2 | Network | Binary | `14%` genuine vs. `70%` fraud. |
+| `vpa_age_days` | T2 | UPI | Int | Genuine: `85%` in `[90, 1200)`, `15%` in `[5, 90)`; Fraud: `70%` in `[1, 60)`, `30%` in `[90, 450)`. |
+| `netbanking_session_risk` | T2 | Net-Banking | Float | Genuine: `82%` in `[0.05, 0.35]`, `18%` in `[0.35, 0.60]`; Fraud: `78%` in `[0.50, 0.88]`, `22%` in `[0.20, 0.45]`. |
 
 ---
 
-## 6. Synthetic Leakage Post-Mortem & Calibration Engineering
+## 6. Synthetic Separability Post-Mortem, Leakage Audit & Calibration
 
-### 6.1 The "AUC 1.0000" Trap
+### 6.1 Trivial Separability vs. Target Leakage
+Early commit `f2132f5` scored **ROC-AUC `1.0000`** and **PR-AUC `0.9996`** on the BFSI test split. That `1.0000` AUC came from **trivially separable synthetic distributions** (disjoint `vpa_age_days` `[180, 1800)` vs. `[0, 60)`, disjoint `netbanking_session_risk` `[0.01, 0.15]` vs. `[0.60, 0.98]`) combined with Kaggle `V1`–`V28` PCA features on a 50k subset—not target leakage in the strict sense.
 
-Early prototypes of the fraud model posted test **ROC-AUC scores of `1.0000`** and **PR-AUC scores of `0.9996`**. In machine learning, a perfect AUC score on synthetic validation data is an immediate red flag for synthetic feature leakage:
+Commit `120ce62` removed `V1`–`V28` from `tier2_features` in `model_pipeline.py` and introduced overlapping distributions in `data_pipeline.py`.
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                       The "Comfortable 1.0000 AUC" Trap                     │
-├─────────────────────────────────────────────────────────────────────────────┤
-│ 1. Artificial Boundaries: Genuine VPA age strictly > 180 days;              │
-│    Fraud VPA age strictly < 60 days. Zero distribution overlap.             │
-│ 2. Mathematical PCA Shortcuts: XGBoost exploited Kaggle V14 and V12         │
-│    eigenvectors to separate all 75 test frauds with zero false alarms.      │
-│ 3. Distorted Posterior Probabilities: Aggressive `scale_pos_weight` inflated│
-│    raw model outputs, destroying probability calibration required for p*.   │
-└─────────────────────────────────────────────────────────────────────────────┘
-```
+### 6.2 Remaining Code Audit Findings
 
-### 6.2 The Production Calibration Resolution
+1. **RESOLVED — Lookahead Leakage in `amount_vs_historical_ratio`**: Previously `cust_avg_amounts = df.groupby('customer_id')['amount_scaled'].transform('mean')` aggregated across **all 50,000 rows** (including future/test-set rows) before the time split. [`backend/data_pipeline.py`](./backend/data_pipeline.py) now computes it **strictly causally**: stable chronological order + `df.groupby('customer_id', sort=False)['amount_scaled'].transform(lambda s: s.expanding().mean().shift(1))`, after final time-sorting. `shift(1)` excludes the current row; no future/present leakage; first-per-customer → `1.0`. Verified by recomputation. (Real lookahead leakage found & fixed — not merely trivially separable synthetic data.)
+2. **Class-Conditioned Simulation & Base-Rate Shift** (remaining limitation): Retaining all 492 frauds in a 50,000-row sample shifts fraud prevalence from `0.173%` (`creditcard.csv`) to `1.043%` (`417 / 40,000` train-pool) and `0.750%` (`75 / 10,000` test), and synthetic features are sampled conditional on `Class`.
+3. **RESOLVED — Real Probability Calibration Added**: `model_pipeline.py` now applies **Platt scaling** (+ **isotonic** reference) fitted on a **chronological validation slice** carved from the end of the training pool (**not test**), applied to Tier-2 probabilities; **reliability curve**, **Brier score**, and **ECE** before/after; artifacts `tier2_calibrator_platt.pkl`/`tier2_calibrator_isotonic.pkl`, `data/calibration_report.json`. `scale_pos_weight = pos_weight * 0.25` is retained on Tier-1/Tier-2 but its upward inflation is corrected by calibration. **Limitation**: only **417 total pre-test training frauds**; calibration slice has **52 frauds**; test has **75**; sparse middle/high reliability bins; Brier sampling noise; isotonic can overfit (Platt deployed); synthetic-prevalence calibration not guaranteed under real base-rate shift. BFSI raw→Platt Brier `0.001175`→`0.000802`. Reference tables below are **pre-calibration** (original commit `120ce62`); see `data/calibration_report.json` for current calibrated values.
 
-To guarantee robust generalization, we re-architected the validation suite:
-
-1. **Realistic Overlapping BFSI Distributions**:
-   - **UPI VPA Age**: 15% of genuine users create new VPAs (5–90 days); 30% of fraudsters use aged, compromised, or sleeper handles (90–450 days).
-   - **Net-Banking Session Risk**: 18% of legitimate corporate VPN and public Wi-Fi users exhibit elevated session risk (`0.35–0.60`); 22% of fraudsters operate stealth residential proxies (`0.20–0.45`).
-   - **Pincode Logistics**: 15% of genuine users experience delivery mismatch due to travel, gifting, or workplace delivery; 35% of fraudsters resale locally without triggering distant drop-ship pins.
-   - **Cellular CGNAT IP Mismatch**: 14% of legitimate cellular transactions switch state IP gateways dynamically without account takeover.
-2. **Domain Feature Isolation**: Tier 2 was retrained purely on authentic Indian BFSI domain features rather than anonymized PCA shortcuts.
-3. **Probability Calibration for Bayes Decision Theory**: Removed artificial minority multipliers so `predict_proba` directly minimizes binary log-loss, producing true empirical posteriors $P(\text{Fraud} \mid X)$.
-4. **Strict Temporal Splitting**: The dataset is strictly ordered chronologically by transaction timestamp, splitting into the earliest 80% for training and the subsequent 20% for testing, eliminating look-ahead bias.
+| Predicted Probability Bin | Kaggle `t2_model` (`n`, `pos`, `mean_p` vs. `emp_rate`) | BFSI `tier2_xgboost.bin` (`n`, `pos`, `mean_p` vs. `emp_rate`) |
+|---|---|---|
+| `[0.0, 0.1)` | `n=56,871`, `pos=17`, `0.0003` vs. `0.0003` | `n=9,844`, `pos=0`, `0.0015` vs. `0.0000` |
+| `[0.1, 0.2)` | `n=10`, `pos=1`, `0.1351` vs. `0.1000` | `n=40`, `pos=1`, **`0.1482` vs. `0.0250` (6× over)** |
+| `[0.2, 0.3)` | `n=10`, `pos=0`, `0.2329` vs. `0.0000` | `n=12`, `pos=1`, **`0.2443` vs. `0.0833` (3× over)** |
+| `[0.3, 0.4)` | `n=3`, `pos=0`, `0.3418` vs. `0.0000` | `n=7`, `pos=0`, `0.3495` vs. `0.0000` |
+| `[0.4, 0.5)` | `n=8`, `pos=4`, `0.4602` vs. `0.5000` | `n=9`, `pos=1`, **`0.4556` vs. `0.1111` (4× over)** |
+| `[0.5, 0.6)` | `n=2`, `pos=0`, `0.5513` vs. `0.0000` | `n=4`, `pos=1`, `0.5436` vs. `0.2500` |
+| `[0.6, 0.7)` | `n=3`, `pos=2`, `0.6481` vs. `0.6667` | `n=8`, `pos=1`, **`0.6274` vs. `0.1250` (5× over)** |
+| `[0.7, 0.8)` | `n=3`, `pos=1`, `0.7717` vs. `0.3333` | `n=3`, `pos=1`, `0.7367` vs. `0.3333` |
+| `[0.8, 0.9)` | `n=10`, `pos=10`, `0.8557` vs. `1.0000` | `n=4`, `pos=1`, **`0.8622` vs. `0.2500` (3.4× over)** |
+| `[0.9, 1.0]` | `n=42`, `pos=40`, `0.9673` vs. `0.9524` | `n=69`, `pos=68`, `0.9876` vs. `0.9855` |
 
 ---
 
-## 7. Comprehensive Evaluation Benchmarks & Unit Economic Lift
+## 7. Comprehensive Evaluation Benchmarks & Uncertainty Analysis
 
-### 7.1 Benchmark A: Kaggle Ground-Truth (`mlg-ulb/creditcardfraud`)
+### 7.1 Benchmark A: Unaltered Kaggle Ground Truth (`mlg-ulb/creditcardfraud`)
 
-Evaluated directly on the unaltered 284,807 transactions (492 real frauds) via `backend/run_kaggle_benchmark.py`:
-- **Training Set (80% Time-Split)**: 227,845 transactions (417 frauds)
-- **Held-Out Test Set (20% Time-Split)**: 56,962 transactions (75 frauds)
+Evaluated via [`backend/run_kaggle_benchmark.py`](./backend/run_kaggle_benchmark.py) on 284,807 transactions (`227,845` train / `56,962` test, `417` train frauds / `75` test frauds):
 
-#### Statistical & Latency Benchmarks
-- **PR-AUC (Precision-Recall AUC)**: **`0.7779`** (Industry target: `≥ 0.7000`)
-- **ROC-AUC**: **`0.9850`** (Industry target: `≥ 0.9500`)
-- **Tier 1 Inference Latency**: **`0.0003 ms`** per transaction (SLA target: `< 20.0 ms`)
+| Metric | Point Estimate | 2,000-Sample Bootstrap 95% CI | Target |
+|---|:---:|:---:|:---:|
+| **PR-AUC** | **`0.7779`** | `[0.6801, 0.8562]` | `≥ 0.7000` |
+| **ROC-AUC** | **`0.9850`** | `[0.9719, 0.9948]` | `≥ 0.9500` |
+| **Brier Score** | **`0.000447`** | — | Unweighted log-loss |
 
-#### Unit Economics Comparison (USD)
+#### Unit Economics Comparison (`chargeback_fee=$20`, `margin=2.5%`, `friction=$12`, avg $p^* = 0.231$):
 
-| Policy | Decision Rule | False Alarms (FP) | Missed Frauds (FN) | Total Financial Cost | Net Dollar Savings |
+| Policy | Rule | FP | FN | Total Cost | Savings vs. Allow All |
 |---|---|:---:|:---:|:---:|:---:|
-| **Policy A** | **Allow All** (No detection baseline) | 0 | 75 | **\$9,229.26** | Baseline (\$0.00) |
-| **Policy B** | **Static ML Cutoff** ($p > 0.50$) | 7 | 22 | **\$4,176.90** | Saved \$5,052.36 |
-| **Policy C** | **Cost-Optimal Dynamic ($p^*$)** | 27 | 17 | **\$4,066.88** | **Saved \$5,162.38** |
+| **Policy A** | Allow All | 0 | 75 | **\$9,229.26** | \$0.00 (Baseline) |
+| **Policy B** | Static Cutoff ($p > 0.50$) | 7 | 22 | **\$4,176.90** | \$5,052.36 |
+| **Policy C** | Cost-Optimal ($p^*$) | 27 | 17 | **\$4,066.88** | **\$5,162.38** |
 
-> 📌 **Key Economic Finding**: Dynamic cost-optimal thresholding caught **5 additional fraudulent transactions** ($53 \to 58$ true positives), reducing false negatives from 22 to 17 and delivering **an additional \$110.02 in net profit lift** over standard machine learning.
+- **Bootstrap Test on the \$110.02 Lift (`static_cost - optimal_cost`)**: Across 2,000 bootstrap resamples of the 56,962 test rows (75 frauds), the 95% CI is **`[-$560.21, +$937.23]`**, median `+$80.34`, and `P(optimal < static) = 0.580`. At `n_fraud = 75`, catching 5 extra frauds (`58` vs. `53` TP, `27` vs. `7` FP) is **within sampling noise**.
+- **Cost Sensitivity Sweep on Kaggle (`static_cost - optimal_cost`)**:
+
+| Chargeback Fee | Friction `$5` | Friction `$12` | Friction `$25` |
+|---|:---:|:---:|:---:|
+| **`$10`** | `+$149.85` (avg $p^* = 0.171$) | `+$109.37` (avg $p^* = 0.302$) | `+$40.77` (avg $p^* = 0.441$) |
+| **`$20`** | `+$138.17` (avg $p^* = 0.121$) | **`+$110.02`** (avg $p^* = 0.231$) | `+$31.47` (avg $p^* = 0.365$) |
+| **`$50`** | `+$305.37` (avg $p^* = 0.069$) | `+$139.47` (avg $p^* = 0.141$) | `+$76.97` (avg $p^* = 0.245$) |
 
 ---
 
-### 7.2 Benchmark B: Indian BFSI Multi-Rail Stress-Testing Suite
+### 7.2 Benchmark B: Indian BFSI Stress-Testing Suite (`data/metrics_summary.json`)
 
-Evaluated on 50,000 transactions enriched with multi-rail Indian BFSI signals:
-- **Training Set (80% Time-Split)**: 40,000 transactions (417 frauds)
-- **Held-Out Test Set (20% Time-Split)**: 10,000 transactions (75 frauds)
+Evaluated via [`backend/model_pipeline.py`](./backend/model_pipeline.py) on 50,000 transactions, strictly chronological **60% core / 20% calibration / 20% test** (`test`=last 20%, `10,000` test / `75` frauds; `417` pre-test training frauds; calibration slice `52` frauds). Because class-conditional distributions are chosen in `data_pipeline.py`, this suite validates **pipeline plumbing and persona arithmetic**, not real-world generalization.
 
-#### Statistical & Latency Benchmarks
-- **PR-AUC (Precision-Recall AUC)**: **`0.9811`** (Target SLA: `≥ 0.8500`)
-- **ROC-AUC**: **`0.9998`** (Target SLA: `≥ 0.9500`)
-- **Tier 1 Latency**: **`0.002 ms`** (SLA target: `< 20.0 ms`)
-- **Tier 2 Queue Latency**: **`45.2 ms`** (SLA target: `< 500.0 ms`)
-- **Total Expected INR Savings vs. Allow All**: **`₹25,29,780.90`** (+₹25.30 Lakhs)
+**Two-tier gated** policy (Tier-1 `0.20/0.85`; only gray routed to calibrated XGBoost):
+- **Tier-2 standalone PR-AUC / ROC-AUC** (100%-routed reference): `0.9749` / `0.9997`
+- **Tier-1 routing on test**: `9614` auto-clear (`96.1%`), `309` gray→XGBoost (`3.1%`, ~32× compute cut), `77` auto-flag; frauds `50` auto-flagged + `14` routed + `11` auto-cleared (=`75`)
+- **End-to-end Recall**: `0.827` (`62/75`, p*) / `0.827` (static); **ungated 100%-Tier-2 `0.893` (`67/75`)**; precision `0.674`
+- **Calibration**: raw Brier `0.001175` → **Platt `0.000802`**; isotonic `0.000857`; ECE `0.002835`→`0.000738`; reliability `data/calibration_report.json`
+- **Confusion Matrices** (`[[TN, FP], [FN, TP]]`): Static (gated) `[[9896, 29], [13, 62]]`; Cost-Optimal (gated) `[[9895, 30], [13, 62]]`; Ungated Tier-2 `[[9921, 4], [8, 67]]`
 
-#### Persona-by-Persona Unit Economics Matrix (INR)
-
-| Merchant Persona | Allow All Cost | Heuristic Limit (>₹5k) | Static ML ($p > 0.50$) | Cost-Optimal ($p^*$) | Realized Savings vs. Allow All | Realized Savings vs. Static ML | Avg $p^*$ |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **Digital SaaS & Subscriptions** | ₹28,800.00 | ₹28,800.00 | ₹16,047.21 | **₹4,160.00** | **+₹24,640.00** | **+₹11,887.21** | `69.24%` |
-| **High-Value Electronics Retail** | ₹22,44,227.12 | ₹1,19,99,329.12 | ₹27,299.27 | **₹1,56,392.10** | **+₹20,87,835.02** | -₹1,29,092.83* | `9.21%` |
-| **Quick Commerce & Food Delivery** | ₹40,402.56 | ₹40,402.56 | ₹8,610.42 | **₹12,348.67** | **+₹28,053.89** | -₹3,738.25* | `45.89%` |
-| **Gaming & Digital Assets** | ₹4,52,231.00 | ₹2,71,28,442.09 | ₹58,802.95 | **₹62,979.02** | **+₹3,89,251.98** | -₹4,176.07* | `38.92%` |
-| **Portfolio Aggregate** | **₹27,65,660.68** | **₹3,91,96,973.77** | **₹1,10,759.86** | **₹2,35,879.78** | **+₹25,29,780.90** | — | — |
-
-*\*Note: In thin-margin physical inventory businesses (Electronics, Quick Commerce), static ML cutoffs at $p=0.50$ achieve artificially low false alarm costs by ignoring catastrophic tail risk on large orders. Cost-optimal $p^*$ intentionally lowers threshold cutoffs to capture high-ticket frauds, trading modest review costs for massive inventory protection.*
+| Merchant Persona | Allow All | Static ML (gated) | Cost-Optimal two-tier (p*) | Ungated Tier-2 (p*) | Savings vs. Allow All | Savings vs. Static | Avg $p^*$ | Frauds auto-cleared |
+|---|---:|---:|---:|---:|---:|---:|:---:|:---:|
+| **Digital SaaS** | ₹36,000 | ₹27,223 | ₹28,983 | ₹9,600 | +₹7,017 | -₹1,760 | `69.0%` | `5` |
+| **Electronics** | ₹16,05,323 | ₹4,34,263 | ₹3,31,041 | ₹43,882 | +₹12,74,282 | +₹1,03,223 | `9.1%` | `4` |
+| **Quick Commerce** | ₹36,769 | ₹10,714 | ₹10,714 | ₹3,613 | +₹26,056 | `0` | `45.9%` | `2` |
+| **Gaming Assets** | ₹5,74,550 | ₹98,373 | ₹1,01,798 | ₹33,968 | +₹4,72,752 | -₹3,425 | `38.9%` | `0` |
+| **Portfolio Aggregate** | **₹22,52,641** | **₹5,70,573** | **₹4,72,535** | **₹91,063** | **+₹17,80,106** | **+₹98,038** | — | `11` |
 
 ---
 
 ## 8. Interactive Human-in-the-Loop Risk Ops Dashboard
 
-The system includes a production-grade frontend built with **React 19**, **TypeScript**, and **Vite**:
+Built with **React 19**, **TypeScript**, and **Vite** in [`frontend/src/`](./frontend/src):
 
-```
-frontend/src/
-├── App.tsx                   # Main state orchestrator & API synchronization
-├── components/
-│   ├── AboutModal.tsx        # In-app architecture breakdown, glossary & p* formulation
-│   ├── AnalystSidebar.tsx    # Multi-rail signals, SHAP waterfall, reason codes & HITL actions
-│   ├── MetricsOverview.tsx   # Realized savings, latency SLAs, PR-AUC & economics matrix
-│   ├── PersonaSelector.tsx   # Dynamic Merchant Persona Switcher
-│   └── TransactionQueue.tsx  # Multi-rail triaged queue with search & status pills
-└── index.css                 # Glassmorphic dark/light UI styling & animations
-```
-
-### 8.1 Key User Interface Components
-
-1. **PersonaSelector**: Enables real-time switching between merchant personas (`all`, `digital_saas`, `electronics`, `quick_commerce`, `gaming_assets`). Selecting a persona instantly recalibrates all transaction thresholds, actions, and KPI aggregates.
-2. **MetricsOverview**: Displays:
-   - Realized INR Savings counter (e.g., `-91.5% INR Cost Optimization`).
-   - Tier 1 Gatekeeper Latency SLA status badge (`< 0.002 ms` vs `< 20ms`).
-   - Tier 2 Deep Queue Latency SLA status badge (`45.2 ms` vs `< 500ms`).
-   - Model PR-AUC (`0.9811`) and ROC-AUC (`0.9998`).
-   - Expandable Unit Economics Matrix comparing Allow All, Heuristic, Static ML, and Cost-Optimal costs.
-3. **TransactionQueue**:
-   - Filter transactions by Suggested Action (`ALLOW`, `HOLD`, `REVIEW`).
-   - Filter transactions by Review Status (`Approved`, `Flagged`, `Pending`).
-   - Real-time search across TXN IDs, Customer IDs, Banks, VPAs, and IFSC codes.
-   - Multi-rail badges: Purple for UPI with VPA handle, Teal for Net-Banking with IFSC code, Blue for Cards with issuing bank.
-4. **AnalystSidebar**:
-   - Detailed transaction profiling (Amount, Merchant, Payment Rail, Customer ID, Pincode distance, 60s retries).
-   - Tier 1 fast score and triage routing tag.
-   - Local SHAP waterfall bar chart displaying additive feature contributions $\phi_i(x)$.
-   - Top-3 human-readable domain reason codes.
-   - Financial trade-off card showing expected loss of allowing vs expected loss of holding.
-   - Human-in-the-Loop action triggers (**ALLOW** and **HOLD**) with instant P&L feedback.
-5. **AboutModal**:
-   - Three-tab educational modal dialog accessible from the top navbar:
-     - **Architecture Overview**: Mission, Two-Tier pipeline, and HITL workflow.
-     - **Signal Glossary**: Comprehensive dictionary of 60s retries, BIN tiers, logistics risk, baseline ratios, and SHAP features.
-     - **Merchant Economics & $p^*$**: Mathematical formulation and vertical comparison.
+- [`App.tsx`](./frontend/src/App.tsx): State orchestrator fetching `/api/transactions` and `/api/metrics`, handling persona switching and collapsible panels.
+- [`PersonaSelector.tsx`](./frontend/src/components/PersonaSelector.tsx): Switches between `all`, `digital_saas`, `electronics`, `quick_commerce`, and `gaming_assets`.
+- [`MetricsOverview.tsx`](./frontend/src/components/MetricsOverview.tsx): Displays live `REALIZED SAVINGS` / `active_hitl` audit counts and the expandable Persona Unit Economics table (`metrics_summary.json`). *(Note: the first three summary cards—`12,847`, `342`, and `11,203`—are static demo display counters in the component.)*
+- [`TransactionQueue.tsx`](./frontend/src/components/TransactionQueue.tsx): Filterable queue (Action, Review Status, text search across TXN ID, Customer ID, Bank, Merchant, VPA, and IFSC) with Card/UPI/Net-Banking badges.
+- [`AnalystSidebar.tsx`](./frontend/src/components/AnalystSidebar.tsx): Displays Tier 1 score/triage, SHAP waterfall feature attributions, top-3 Indian BFSI reason codes, allow-vs-hold expected loss card, and `Allow` / `Hold` HITL buttons.
+- [`AboutModal.tsx`](./frontend/src/components/AboutModal.tsx): 3-tab modal covering Architecture Overview, Signal Glossary, and $p^*$ Economics.
 
 ---
 
-## 9. Exhaustive REST API Reference
+## 9. REST API Reference ([`backend/app.py`](./backend/app.py))
 
-The FastAPI backend exposes five production endpoints:
+All endpoints run on `http://127.0.0.1:8000` (interactive OpenAPI docs at `/docs`):
 
-### 1. `GET /api/transactions`
-Fetches the triaged transaction queue.
-
-- **Query Parameters**:
-  - `persona` (string, optional): Filter by merchant vertical (`digital_saas`, `electronics`, `quick_commerce`, `gaming_assets`).
-  - `triage` (string, optional): Filter by Tier 1 triage (`Fast-Path Pass`, `Deep Queue (Gray Area)`, `Fast-Path Flag`).
-  - `limit` (integer, optional, default: `150`): Maximum records to return.
-- **Example Request**:
-  ```bash
-  curl -X GET "http://127.0.0.1:8000/api/transactions?persona=electronics&limit=10"
-  ```
-- **Example Response (Truncated)**:
-  ```json
-  [
-    {
-      "tx_id": "TXN_IN_00042",
-      "time_elapsed": 105820,
-      "amount": 48500.0,
-      "customer_id": "CUST_IN_0312",
-      "merchant_persona": "electronics",
-      "merchant_name": "Razorpay - Croma / Apple Store",
-      "mcc": "5732",
-      "mcc_name": "Consumer Electronics",
-      "payment_method": "card",
-      "card_bank": "Aryavart Gramin Regional Bank",
-      "card_bin": "607100",
-      "bin_regional_tier": "rural_regional",
-      "billing_pincode": "400001",
-      "shipping_pincode": "795001",
-      "pincode_distance_risk": 0.82,
-      "card_testing_velocity_60s": 3,
-      "tier1_score": 0.88,
-      "tier1_triage": "Fast-Path Flag",
-      "fraud_probability": 0.942,
-      "cost_optimal_threshold": 0.092,
-      "suggested_action": "Hold",
-      "status": "Pending",
-      "true_class": 1
-    }
-  ]
-  ```
+| Endpoint | Method | Query / Body | Behavior |
+|---|---|---|---|
+| `/api/transactions` | `GET` | `persona`, `triage`, `limit` (default `150`) | Sorts `data/test_predictions.csv` by `fraud_probability` descending, merges persisted **SQLite** `review_decisions`, honors two-tier gated `suggested_action`, and returns up to `limit` rows. |
+| `/api/metrics` | `GET` | `persona` (optional) | Returns `data/metrics_summary.json` plus dynamically computed `active_hitl` (`reviewed_count`, `total_hitl_cost`, `total_allow_all_cost`, `savings_vs_allow_all`) from SQLite + `review_store`. |
+| `/api/explain/{tx_id}` | `GET` | Path `tx_id`, Query `persona` (optional) | Looks up precomputed SHAP values in `data/test_shap_values.npy` (**gray-routed rows only**, remapped via `data/test_shap_indices.npy`), extracts top-3 BFSI reason codes, and computes `expected_loss_allow` vs. `expected_loss_block`. |
+| `/api/action` | `POST` | `{"tx_id", "action": "Allow"\|"Hold", "reviewer"}` | Writes verdict to **SQLite** `data/review_decisions.db` (`review_decisions` table, `backend/review_store.py`, upsert) and returns realized INR feedback string. |
+| `/api/score_live` | `POST` | `LiveScoreRequest` JSON | **Real two-tier inference**: Tier-1 LightGBM on `data/tier1_lightgbm.txt`; **only gray-band** `0.20–0.85` invokes `data/tier2_xgboost.bin` + fitted calibrator; returns per-stage latency, calibrated probability, `p*`, and final decision. |
 
 ---
 
-### 2. `GET /api/metrics`
-Retrieves statistical performance, latency benchmarks, unit economics matrices, and active HITL realized savings.
+## 10. Technical Limitations & Engineering Roadmap
 
-- **Query Parameters**:
-  - `persona` (string, optional): Calculate metrics for a specific merchant persona.
-- **Example Request**:
-  ```bash
-  curl -X GET "http://127.0.0.1:8000/api/metrics?persona=digital_saas"
-  ```
-- **Example Response**:
-  ```json
-  {
-    "roc_auc": 0.9998,
-    "pr_auc": 0.9811,
-    "latency": {
-      "tier1_avg_ms": 0.002,
-      "tier2_queue_ms": 45.2
-    },
-    "costs": {
-      "allow_all": 2765660.68,
-      "limit_large": 39196973.77,
-      "static_ml": 110759.86,
-      "cost_optimal": 235879.78,
-      "savings_vs_allow_all": 2529780.90
-    },
-    "active_hitl": {
-      "reviewed_count": 14,
-      "total_hitl_cost": 4160.00,
-      "total_allow_all_cost": 28800.00,
-      "savings_vs_allow_all": 24640.00
-    }
-  }
-  ```
+### 10.1 Current Limitations
+1. **SQLite (not client/server SQL)**: HITL persistence uses **SQLite** (`data/review_decisions.db`, stdlib `sqlite3`, `backend/review_store.py`, table `review_decisions`, WAL + upsert); artifacts remain local CSV/JSON/NPY. No ORM. Horizontal scaling would need PostgreSQL.
+2. **Offline Feature & Scoring Prototype**: Streaming features (`velocity_1h`, `card_testing_velocity_60s`, `upi_velocity_60s`, trailing `amount_vs_historical_ratio`) are precomputed offline; `/api/score_live` does real model inference but streaming per-customer history is not backed by a live feature store, and `amount_vs_historical_ratio` on live calls defaults to `1.0` unless supplied.
+3. **Calibration Small-Sample Limitation**: calibration (Platt + isotonic on a chronological validation slice, not test) is real; but only **417 total pre-test training frauds**, calibration slice **52**, test **75**; sparse bins; noisy Brier; no guarantee under real base-rate shift. `scale_pos_weight` retained + corrected by calibration. `scale_pos_weight` also inflates Tier-1 score used for 0.20/0.85 gating (Tier-1 not separately calibrated).
+4. **Two-Tier Recall Tradeoff**: Tier-1 gating cuts Tier-2 compute ~32× (`3.1%` routed) at a recall cost: end-to-end recall `0.827` vs `0.893` ungated; `11` frauds auto-cleared + `2` routed-missed; two-tier total cost `₹4,72,535` vs `₹91,063` ungated on this synthetic suite. See `metrics_summary.json`.
 
----
-
-### 3. `GET /api/explain/{tx_id}`
-Generates local SHAP feature attributions, top-3 human-readable domain reason codes, and unit economic expected loss trade-offs.
-
-- **Path Parameters**:
-  - `tx_id` (string, required): Unique transaction identifier (e.g., `TXN_IN_00042`).
-- **Query Parameters**:
-  - `persona` (string, optional): Override the merchant persona context.
-- **Example Request**:
-  ```bash
-  curl -X GET "http://127.0.0.1:8000/api/explain/TXN_IN_00042?persona=electronics"
-  ```
-- **Example Response**:
-  ```json
-  {
-    "tx_id": "TXN_IN_00042",
-    "merchant_persona": "electronics",
-    "persona_name": "High-Value Electronics Retail",
-    "probability": 0.942,
-    "tier1_score": 0.88,
-    "tier1_triage": "Fast-Path Flag",
-    "threshold": 0.092,
-    "reason_codes": [
-      "Card Testing Velocity: 3 rapid authentication failures within 60s",
-      "Logistics Distance Anomaly: High risk delivery mismatch (400001 -> 795001)",
-      "Regional BIN Mismatch: Rural/Co-operative card (Aryavart Gramin Regional Bank) on high-ticket merchant"
-    ],
-    "shap_chart_data": [
-      {"feature": "card_testing_velocity_60s", "value": 3.0, "shap_value": 2.14},
-      {"feature": "pincode_distance_risk", "value": 0.82, "shap_value": 1.78},
-      {"feature": "bin_regional_risk", "value": 0.085, "shap_value": 0.95}
-    ],
-    "cost_analysis": {
-      "amount": 48500.0,
-      "margin": 0.08,
-      "is_digital": false,
-      "expected_loss_allow": 47571.0,
-      "expected_loss_block": 287.4,
-      "chargeback_risk_cost": 50500.0,
-      "friction_churn_cost": 4980.0,
-      "review_cost": 80.0
-    }
-  }
-  ```
-
----
-
-### 4. `POST /api/action`
-Records a human risk analyst's final adjudication verdict (`Allow` or `Hold`), recalculating realized unit economics savings.
-
-- **Request Body (JSON)**:
-  ```json
-  {
-    "tx_id": "TXN_IN_00042",
-    "action": "Hold",
-    "reviewer": "RiskOps_Analyst_01"
-  }
-  ```
-- **Example Request**:
-  ```bash
-  curl -X POST "http://127.0.0.1:8000/api/action" \
-       -H "Content-Type: application/json" \
-       -d '{"tx_id": "TXN_IN_00042", "action": "Hold", "reviewer": "RiskOps_Analyst_01"}'
-  ```
-- **Example Response**:
-  ```json
-  {
-    "tx_id": "TXN_IN_00042",
-    "action": "Hold",
-    "true_class": 1,
-    "feedback_message": "Fraud Blocked! Prevented chargeback loss of INR 50,500.00 on High-Value Electronics Retail.",
-    "status": "Success"
-  }
-  ```
-
----
-
-### 5. `POST /api/score_live`
-Simulates real-time synchronous scoring for an incoming payment gateway authorization request.
-
-- **Request Body (JSON)**:
-  ```json
-  {
-    "amount": 4500.0,
-    "merchant_persona": "digital_saas",
-    "payment_method": "upi",
-    "vpa": "user123@oksbi",
-    "upi_velocity_60s": 0,
-    "vpa_age_days": 240,
-    "billing_pincode": "560001",
-    "shipping_pincode": "560001",
-    "card_testing_velocity_60s": 0,
-    "device_mismatch": 0,
-    "ip_mismatch": 0,
-    "hour_ist": 15,
-    "velocity_1h": 1
-  }
-  ```
-- **Example Response**:
-  ```json
-  {
-    "tier1": {
-      "score": 0.12,
-      "triage": "Fast-Path Pass (Auto-Approve)",
-      "latency_ms": 3.02,
-      "sla_target_met": true
-    },
-    "tier2_required": false,
-    "merchant_persona": "digital_saas"
-  }
-  ```
-
----
-
-## 10. Technical Limitations & Production Roadmap
-
-### 10.1 Current Architecture Limitations
-1. **In-Memory Decision Store**: Analyst decisions (`Allow` / `Hold`) and transaction queues are maintained in application memory (`dict` and pandas DataFrame) for single-node demonstration. Production deployments require a persistent ledger.
-2. **Semi-Synthetic Multi-Rail Features**: While grounded in 284,807 real-world credit card transactions (`mlg-ulb/creditcardfraud`), the specific Indian BFSI metadata (VPAs, IFSC codes, regional BINs) is synthetically modeled based on published reserve bank statistics.
-3. **Single-Node Execution**: Current latency benchmarks reflect single-host local execution and do not incorporate distributed network hop latencies between microservices.
-4. **Advisory Read-Only Scope**: The system contains zero automated blocking webhooks by design, requiring human analyst confirmation or downstream gateway rule integration.
-
-### 10.2 Production Engineering Roadmap
-1. **Distributed State & Feature Store**:
-   - Integrate **Redis** for sub-millisecond retrieval of online features (`velocity_1h`, `card_testing_velocity_60s`, `upi_velocity_60s`).
-   - Store analyst decision audit logs in **PostgreSQL** with Row-Level Security (RLS) for compliance tracking.
-2. **Asynchronous Message Broker**:
-   - Decouple Tier 1 triage from Tier 2 deep analysis using **Apache Kafka** or **RabbitMQ**. Tier 1 emits gray-area transaction events to a high-throughput review topic, consumed by horizontally scaled Tier 2 worker pools.
-3. **Graph Neural Networks (GNN) for Syndicate Fraud**:
-   - Implement GNNs (e.g., PyTorch Geometric) to traverse bipartite transaction graphs connecting customer accounts, IP subnets, VPAs, and bank accounts to detect distributed mule rings and cross-merchant velocity attacks.
-4. **Adaptive Online Learning & Automated Calibration**:
-   - Continuously update empirical Bayes MCC encodings and probability calibration using online logistic regression or streaming Bayesian updates as chargeback disputes mature.
-5. **Automated Gateway Webhook Integration**:
-   - For high-confidence decisions ($p > 0.95$ and $p > 3 \cdot p^*$), provide cryptographically signed webhook callbacks back to the payment gateway to trigger stepped-up 3D-Secure 2.0 biometric challenges or temporary authorization holds.
+### 10.2 Production Roadmap
+1. **Harden Causal Features**: Online `closed='left'` trailing `amount_vs_historical_ratio` + velocity in a feature store (parity with `expanding().mean().shift(1)`); consider strictly-timestamp-exclusive same-timestamp handling.
+2. **Online Feature Store & Train/Serve Parity**: Compute sliding-window velocities (`closed='left'`) and trailing baselines in Redis/Flink using identical feature logic for training backfills and online inference, paired with the serialized `mcc_encoding` artifact.
+3. **Scale Persistence & Async Queue**: Move HITL audit ledger from SQLite to PostgreSQL and decouple Tier 1 synchronous auth from Tier 2 deep scoring via Kafka/RabbitMQ using post-auth pre-capture holds or 3DS step-up challenges.

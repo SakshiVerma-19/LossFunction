@@ -1,0 +1,401 @@
+{
+    "method": "platt",
+    "calibrated_target": "tier2 probability",
+    "calibration_slice": {
+        "type": "chronological validation slice carved from END of training pool (NOT test)",
+        "fraction_of_training_pool": 0.2,
+        "n_rows": 8000,
+        "n_frauds": 52,
+        "time_range": [
+            125295.0,
+            145414.0
+        ]
+    },
+    "n_training_frauds_total": 417,
+    "n_model_fit_frauds": 365,
+    "n_deployed_model_frauds": 417,
+    "n_test_frauds": 75,
+    "calibrator_artifact_platt": "tier2_calibrator_platt.pkl",
+    "calibrator_artifact_isotonic": "tier2_calibrator_isotonic.pkl",
+    "brier_score": {
+        "raw": 0.0011752147693186998,
+        "platt": 0.0008020601156180363,
+        "isotonic": 0.0008571972721256316,
+        "deployed": 0.0008020601156180363,
+        "calibration_slice_raw": 0.001385819399729371,
+        "calibration_slice_calibrated": 0.0005601153214200115
+    },
+    "ece": {
+        "raw": 0.0028353914208244534,
+        "platt": 0.000737769042211358,
+        "isotonic": 0.000838531842082739,
+        "deployed": 0.000737769042211358,
+        "calibration_slice": 0.000716923215461836
+    },
+    "reliability_curve": {
+        "n_bins": 10,
+        "deployed": [
+            {
+                "bin": "[0.0, 0.1)",
+                "n": 9923,
+                "pos": 4,
+                "mean_p": 0.000143,
+                "emp_rate": 0.000403,
+                "abs_gap": 0.00026
+            },
+            {
+                "bin": "[0.1, 0.2)",
+                "n": 1,
+                "pos": 0,
+                "mean_p": 0.145402,
+                "emp_rate": 0.0,
+                "abs_gap": 0.145402
+            },
+            {
+                "bin": "[0.2, 0.3)",
+                "n": 1,
+                "pos": 1,
+                "mean_p": 0.23354,
+                "emp_rate": 1.0,
+                "abs_gap": 0.76646
+            },
+            {
+                "bin": "[0.3, 0.4)",
+                "n": 3,
+                "pos": 2,
+                "mean_p": 0.367285,
+                "emp_rate": 0.666667,
+                "abs_gap": 0.299381
+            },
+            {
+                "bin": "[0.4, 0.5)",
+                "n": 1,
+                "pos": 0,
+                "mean_p": 0.401031,
+                "emp_rate": 0.0,
+                "abs_gap": 0.401031
+            },
+            {
+                "bin": "[0.5, 0.6)",
+                "n": 2,
+                "pos": 1,
+                "mean_p": 0.571511,
+                "emp_rate": 0.5,
+                "abs_gap": 0.071511
+            },
+            {
+                "bin": "[0.6, 0.7)",
+                "n": 4,
+                "pos": 3,
+                "mean_p": 0.659429,
+                "emp_rate": 0.75,
+                "abs_gap": 0.090571
+            },
+            {
+                "bin": "[0.7, 0.8)",
+                "n": 6,
+                "pos": 5,
+                "mean_p": 0.743615,
+                "emp_rate": 0.833333,
+                "abs_gap": 0.089718
+            },
+            {
+                "bin": "[0.8, 0.9)",
+                "n": 5,
+                "pos": 5,
+                "mean_p": 0.855996,
+                "emp_rate": 1.0,
+                "abs_gap": 0.144004
+            },
+            {
+                "bin": "[0.9, 1.0)",
+                "n": 54,
+                "pos": 54,
+                "mean_p": 0.984705,
+                "emp_rate": 1.0,
+                "abs_gap": 0.015295
+            }
+        ],
+        "raw": [
+            {
+                "bin": "[0.0, 0.1)",
+                "n": 9860,
+                "pos": 2,
+                "mean_p": 0.001446,
+                "emp_rate": 0.000203,
+                "abs_gap": 0.001243
+            },
+            {
+                "bin": "[0.1, 0.2)",
+                "n": 38,
+                "pos": 1,
+                "mean_p": 0.133159,
+                "emp_rate": 0.026316,
+                "abs_gap": 0.106843
+            },
+            {
+                "bin": "[0.2, 0.3)",
+                "n": 10,
+                "pos": 0,
+                "mean_p": 0.237035,
+                "emp_rate": 0.0,
+                "abs_gap": 0.237035
+            },
+            {
+                "bin": "[0.3, 0.4)",
+                "n": 4,
+                "pos": 1,
+                "mean_p": 0.340481,
+                "emp_rate": 0.25,
+                "abs_gap": 0.090481
+            },
+            {
+                "bin": "[0.4, 0.5)",
+                "n": 10,
+                "pos": 0,
+                "mean_p": 0.443043,
+                "emp_rate": 0.0,
+                "abs_gap": 0.443043
+            },
+            {
+                "bin": "[0.5, 0.6)",
+                "n": 1,
+                "pos": 0,
+                "mean_p": 0.51833,
+                "emp_rate": 0.0,
+                "abs_gap": 0.51833
+            },
+            {
+                "bin": "[0.6, 0.7)",
+                "n": 1,
+                "pos": 0,
+                "mean_p": 0.684115,
+                "emp_rate": 0.0,
+                "abs_gap": 0.684115
+            },
+            {
+                "bin": "[0.7, 0.8)",
+                "n": 1,
+                "pos": 1,
+                "mean_p": 0.776289,
+                "emp_rate": 1.0,
+                "abs_gap": 0.223711
+            },
+            {
+                "bin": "[0.8, 0.9)",
+                "n": 4,
+                "pos": 2,
+                "mean_p": 0.856991,
+                "emp_rate": 0.5,
+                "abs_gap": 0.356991
+            },
+            {
+                "bin": "[0.9, 1.0)",
+                "n": 71,
+                "pos": 68,
+                "mean_p": 0.986177,
+                "emp_rate": 0.957746,
+                "abs_gap": 0.02843
+            }
+        ],
+        "platt": [
+            {
+                "bin": "[0.0, 0.1)",
+                "n": 9923,
+                "pos": 4,
+                "mean_p": 0.000143,
+                "emp_rate": 0.000403,
+                "abs_gap": 0.00026
+            },
+            {
+                "bin": "[0.1, 0.2)",
+                "n": 1,
+                "pos": 0,
+                "mean_p": 0.145402,
+                "emp_rate": 0.0,
+                "abs_gap": 0.145402
+            },
+            {
+                "bin": "[0.2, 0.3)",
+                "n": 1,
+                "pos": 1,
+                "mean_p": 0.23354,
+                "emp_rate": 1.0,
+                "abs_gap": 0.76646
+            },
+            {
+                "bin": "[0.3, 0.4)",
+                "n": 3,
+                "pos": 2,
+                "mean_p": 0.367285,
+                "emp_rate": 0.666667,
+                "abs_gap": 0.299381
+            },
+            {
+                "bin": "[0.4, 0.5)",
+                "n": 1,
+                "pos": 0,
+                "mean_p": 0.401031,
+                "emp_rate": 0.0,
+                "abs_gap": 0.401031
+            },
+            {
+                "bin": "[0.5, 0.6)",
+                "n": 2,
+                "pos": 1,
+                "mean_p": 0.571511,
+                "emp_rate": 0.5,
+                "abs_gap": 0.071511
+            },
+            {
+                "bin": "[0.6, 0.7)",
+                "n": 4,
+                "pos": 3,
+                "mean_p": 0.659429,
+                "emp_rate": 0.75,
+                "abs_gap": 0.090571
+            },
+            {
+                "bin": "[0.7, 0.8)",
+                "n": 6,
+                "pos": 5,
+                "mean_p": 0.743615,
+                "emp_rate": 0.833333,
+                "abs_gap": 0.089718
+            },
+            {
+                "bin": "[0.8, 0.9)",
+                "n": 5,
+                "pos": 5,
+                "mean_p": 0.855996,
+                "emp_rate": 1.0,
+                "abs_gap": 0.144004
+            },
+            {
+                "bin": "[0.9, 1.0)",
+                "n": 54,
+                "pos": 54,
+                "mean_p": 0.984705,
+                "emp_rate": 1.0,
+                "abs_gap": 0.015295
+            }
+        ],
+        "isotonic": [
+            {
+                "bin": "[0.0, 0.1)",
+                "n": 9924,
+                "pos": 4,
+                "mean_p": 9.3e-05,
+                "emp_rate": 0.000403,
+                "abs_gap": 0.00031
+            },
+            {
+                "bin": "[0.4, 0.5)",
+                "n": 15,
+                "pos": 10,
+                "mean_p": 0.429493,
+                "emp_rate": 0.666667,
+                "abs_gap": 0.237173
+            },
+            {
+                "bin": "[0.6, 0.7)",
+                "n": 2,
+                "pos": 2,
+                "mean_p": 0.648327,
+                "emp_rate": 1.0,
+                "abs_gap": 0.351673
+            },
+            {
+                "bin": "[0.8, 0.9)",
+                "n": 5,
+                "pos": 5,
+                "mean_p": 0.8,
+                "emp_rate": 1.0,
+                "abs_gap": 0.2
+            },
+            {
+                "bin": "[0.9, 1.0)",
+                "n": 54,
+                "pos": 54,
+                "mean_p": 0.999156,
+                "emp_rate": 1.0,
+                "abs_gap": 0.000844
+            }
+        ],
+        "calibration_slice_deployed": [
+            {
+                "bin": "[0.0, 0.1)",
+                "n": 7942,
+                "pos": 1,
+                "mean_p": 0.000211,
+                "emp_rate": 0.000126,
+                "abs_gap": 8.6e-05
+            },
+            {
+                "bin": "[0.1, 0.2)",
+                "n": 2,
+                "pos": 0,
+                "mean_p": 0.149725,
+                "emp_rate": 0.0,
+                "abs_gap": 0.149725
+            },
+            {
+                "bin": "[0.2, 0.3)",
+                "n": 2,
+                "pos": 1,
+                "mean_p": 0.218098,
+                "emp_rate": 0.5,
+                "abs_gap": 0.281902
+            },
+            {
+                "bin": "[0.3, 0.4)",
+                "n": 1,
+                "pos": 1,
+                "mean_p": 0.390541,
+                "emp_rate": 1.0,
+                "abs_gap": 0.609459
+            },
+            {
+                "bin": "[0.4, 0.5)",
+                "n": 1,
+                "pos": 0,
+                "mean_p": 0.483069,
+                "emp_rate": 0.0,
+                "abs_gap": 0.483069
+            },
+            {
+                "bin": "[0.6, 0.7)",
+                "n": 1,
+                "pos": 1,
+                "mean_p": 0.615089,
+                "emp_rate": 1.0,
+                "abs_gap": 0.384911
+            },
+            {
+                "bin": "[0.7, 0.8)",
+                "n": 2,
+                "pos": 0,
+                "mean_p": 0.737745,
+                "emp_rate": 0.0,
+                "abs_gap": 0.737745
+            },
+            {
+                "bin": "[0.8, 0.9)",
+                "n": 5,
+                "pos": 4,
+                "mean_p": 0.863232,
+                "emp_rate": 0.8,
+                "abs_gap": 0.063232
+            },
+            {
+                "bin": "[0.9, 1.0)",
+                "n": 44,
+                "pos": 44,
+                "mean_p": 0.979016,
+                "emp_rate": 1.0,
+                "abs_gap": 0.020984
+            }
+        ]
+    },
+    "limitation": "Calibration reliability is limited by small-sample positives: 417 total pre-test training frauds (417 on the BFSI split); the chronological validation slice used to fit calibration has only 52 frauds; held-out test has 75 frauds. Reliability bins in the middle/high range are sparse, Brier score has sampling noise, isotonic regression can overfit/step on ~52 positives (Platt scaling is more stable and is the deployed choice). Calibration reflects this synthetic BFSI generator's prevalence (~1%); it is NOT guaranteed on real traffic with base-rate shift."
+}
