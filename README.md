@@ -10,7 +10,7 @@
 
 ---
 
-> 📖 **Deep Dive**: For additional background on the React UI, API schemas, and roadmap, see [PROJECT_DETAILS.md](./PROJECT_DETAILS.md). *(Note: `README.md` reflects the latest verified code audit, single-row latency timings, and bootstrap confidence intervals.)*
+
 
 ---
 
